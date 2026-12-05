@@ -1,4 +1,4 @@
-// Firebase setup: replace the placeholder values with your Firebase project's web config.
+// Firebase setup: Daleel Germana Web
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut
@@ -9,12 +9,13 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyCE9g3ftMgO0P8WNWwibTCs5p5z0hUeoRE",
+  authDomain: "dlyljrmana016.firebaseapp.com",
+  projectId: "dlyljrmana016",
+  storageBucket: "dlyljrmana016.firebasestorage.app",
+  messagingSenderId: "233879352852",
+  appId: "1:233879352852:web:9f64569f9d3448db969901",
+  measurementId: "G-034DSRD5YE"
 };
 
 export const firebaseConfigured = !Object.values(firebaseConfig).some(v => String(v).startsWith("YOUR_"));
