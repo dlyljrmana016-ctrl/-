@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#173746"><meta name="description" content="دليل صيدليات جرمانا ومناوباتها اليومية">
+<title>دليل جرمانا | الصيدليات والمناوبات</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+<header class="topbar"><div class="container topbar-inner">
+<a class="brand" href="index.html"><span class="brand-mark">د</span><span>دليل جرمانا<small class="small" style="display:block;font-weight:400">الصيدليات والمناوبات</small></span></a>
+<nav class="nav"><a href="#pharmacies">الصيدليات</a><a href="#duty">المناوبات</a><a href="pharmacy-register.html">تسجيل صيدلية</a><a href="pharmacist.html">دخول الصيدلية</a></nav>
+</div></header>
+<main class="container">
+<section class="hero"><h1>أهلاً في دليل جرمانا</h1><div class="muted">تصفح الصيدليات القريبة منك أو اعرف صيدليات المناوبة اليوم — لا تحتاج إلى تسجيل دخول.</div><div class="toolbar"><span class="status success">دخول كزائر</span><span class="small muted">يمكنك استخدام الدليل مباشرة.</span></div></section>
+<div id="message" class="notice hidden"></div>
+<section class="panel" id="duty">
+<h2>مناوبة اليوم</h2>
+<div class="toolbar">
+<div class="field"><label for="dutyDate">تاريخ المناوبة</label><input id="dutyDate" type="date"></div>
+<div class="field"><label for="dutyArea">الحي</label><select id="dutyArea"><option value="">كل جرمانا</option></select></div>
+</div>
+<p class="small muted">تظهر هنا الصيدليات التي أكدت بنفسها استلام المناوبة في التاريخ المحدد فقط.</p>
+<div id="dutyResults" class="list"><div class="muted">جارٍ تحميل المناوبات…</div></div>
+</section>
+<section class="hero" id="pharmacies"><h2>الصيدليات القريبة منك</h2></section>
+<div class="grid">
+<section class="panel">
+<div class="toolbar">
+<div class="field"><label for="search">ابحث عن صيدلية</label><input id="search" placeholder="اسم الصيدلية أو العنوان"></div>
+<div class="field"><label for="area">الحي</label><select id="area"><option value="">كل الأحياء</option></select></div>
+</div>
+<div class="toolbar"><button id="locate" class="btn green">استخدم موقعي</button><span id="locationInfo" class="small muted"></span></div>
+<div id="pharmacyResults" class="list"><div class="muted">جارٍ تحميل الصيدليات…</div></div>
+</section>
+<section class="panel"><h2>خريطة جرمانا</h2><div id="map" class="map"></div><p class="small muted">المواقع المعروضة تعتمد على البيانات التي يضيفها مدير الدليل.</p></section>
+</div>
+</main>
+<footer class="footer">© دليل جرمانا — دليل معلوماتي مستقل. يرجى الاتصال بالصيدلية للتأكد عند الحاجة.</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="index.js"></script>
+</body></html>

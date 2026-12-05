@@ -1,0 +1,74 @@
+// Firebase setup: replace the placeholder values with your Firebase project's web config.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc,
+  deleteDoc, query, where, orderBy, onSnapshot, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+
+export const firebaseConfigured = !Object.values(firebaseConfig).some(v => String(v).startsWith("YOUR_"));
+export const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const db = getFirestore(app);
+
+export {
+  onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut,
+  collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc,
+  query, where, orderBy, onSnapshot, serverTimestamp
+};
+
+export const CENTER = { lat: 33.486, lng: 36.348, zoom: 14 };
+export const NEIGHBORHOODS = [
+  "البلد", "ساحة السيوف", "الكورنيش", "الروضة", "المساكن",
+  "الحمصي", "الجمعيات", "أحياء أخرى"
+];
+
+export function damascusDateKey(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Damascus", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const get = type => parts.find(p => p.type === type)?.value;
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+export function weekdayFromDateKey(key) {
+  // Noon UTC avoids date rollover when converting the calendar date.
+  return new Date(`${key}T12:00:00Z`).getUTCDay();
+}
+
+export function nextDutyDates(weekday, count = 8, from = new Date()) {
+  const start = damascusDateKey(from);
+  const cursor = new Date(`${start}T12:00:00Z`);
+  const dates = [];
+  for (let i = 0; i < 22 && dates.length < count; i++) {
+    const d = new Date(cursor);
+    d.setUTCDate(cursor.getUTCDate() + i);
+    if (d.getUTCDay() === Number(weekday)) dates.push(d.toISOString().slice(0, 10));
+  }
+  return dates;
+}
+
+export function formatDate(key) {
+  return new Intl.DateTimeFormat("ar-SY", {
+    timeZone: "UTC", weekday: "long", day: "numeric", month: "long"
+  }).format(new Date(`${key}T12:00:00Z`));
+}
+
+export function haversineKm(a, b) {
+  const rad = x => x * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const x = Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}

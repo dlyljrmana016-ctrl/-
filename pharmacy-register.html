@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#173746"><title>تسجيل صيدلية | دليل جرمانا</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head>
+<body><header class="topbar"><div class="container topbar-inner"><a class="brand" href="index.html"><span class="brand-mark">د</span>دليل جرمانا</a><nav class="nav"><a href="index.html">دخول كزائر</a><a href="pharmacist.html">دخول الصيدلي</a></nav></div></header>
+<main class="container"><section class="hero"><h1>تسجيل صيدلية جديدة</h1><p class="muted">املأ بيانات الصيدلية وحدد موقعها. لن يظهر الحساب في الدليل قبل مراجعة الإدارة والموافقة عليه.</p></section><div id="message" class="notice hidden"></div>
+<section class="panel"><form id="registerForm"><h2>بيانات الصيدلية</h2><div class="grid">
+<div class="field"><label for="name">اسم الصيدلية *</label><input id="name" required maxlength="100"></div>
+<div class="field"><label for="phone">رقم الهاتف *</label><input id="phone" type="tel" required maxlength="30"></div>
+<div class="field"><label for="neighborhood">الحي *</label><select id="neighborhood" required><option value="">اختر الحي</option></select></div>
+<div class="field"><label for="address">العنوان التفصيلي *</label><input id="address" required maxlength="180" placeholder="الشارع، البناء، علامة مميزة"></div>
+<div class="field"><label for="dutyWeekday">يوم المناوبة المعتاد *</label><select id="dutyWeekday" required><option value="">اختر اليوم</option><option value="0">الأحد</option><option value="1">الاثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select></div>
+<div class="field"><label for="openTime">بداية ساعات العمل *</label><input id="openTime" type="time" required></div>
+<div class="field"><label for="closeTime">نهاية ساعات العمل *</label><input id="closeTime" type="time" required></div>
+<div class="field"><label for="lat">خط العرض *</label><input id="lat" type="number" step="any" required readonly></div>
+<div class="field"><label for="lng">خط الطول *</label><input id="lng" type="number" step="any" required readonly></div>
+</div><h2 style="margin-top:22px">حدد موقع الصيدلية على الخريطة</h2><div class="toolbar"><button type="button" class="btn secondary" id="myLocation">تحديد موقعي الحالي</button><span class="small muted">اضغط على الخريطة لتثبيت الدبوس أو اسحبه للموقع الصحيح.</span></div><div id="registerMap" class="map"></div>
+<h2 style="margin-top:22px">بيانات حساب الصيدلية</h2><div class="grid"><div class="field"><label for="email">البريد الإلكتروني *</label><input id="email" type="email" autocomplete="email" required></div><div class="field"><label for="password">كلمة المرور *</label><input id="password" type="password" minlength="8" autocomplete="new-password" required><span class="small muted">8 أحرف على الأقل.</span></div><div class="field"><label for="password2">تأكيد كلمة المرور *</label><input id="password2" type="password" minlength="8" autocomplete="new-password" required></div></div>
+<div class="notice">بإرسال الطلب، تؤكد أن بيانات الصيدلية صحيحة وأنك مخوّل بإدارتها. لن يتم نشرها قبل موافقة المدير.</div>
+<button class="btn green" id="submitBtn" style="width:100%">إرسال طلب التسجيل</button></form></section></main><footer class="footer">دليل جرمانا — طلبات التسجيل تخضع لمراجعة الإدارة</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module" src="pharmacy-register.js"></script></body></html>

@@ -1,0 +1,19 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>إدارة دليل جرمانا</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"></head><body>
+<header class="topbar"><div class="container topbar-inner"><a class="brand" href="index.html"><span class="brand-mark">د</span>إدارة دليل جرمانا</a><nav class="nav"><a href="index.html">عرض الموقع</a><a href="pharmacist.html">بوابة الصيدلي</a></nav></div></header>
+<main class="container"><section class="hero"><h1>لوحة المدير</h1><p class="muted">إدارة الصيدليات ومراجعة تأكيدات المناوبات.</p></section><div id="message" class="notice hidden"></div>
+<section id="login" class="panel auth-card"><h2>دخول المدير</h2><form id="loginForm"><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" required></div><div class="field" style="margin-top:10px"><label>كلمة المرور</label><input id="password" type="password" required></div><button class="btn" style="margin-top:14px;width:100%">دخول</button></form></section>
+<section id="dashboard" class="hidden">
+<div class="panel"><h2>طلبات تسجيل الصيدليات الجديدة</h2><p class="small muted">لا يظهر أي طلب في الدليل قبل الموافقة عليه.</p><div id="applicationRows" class="list"><span class="muted">لا توجد طلبات جديدة.</span></div></div>
+
+<div class="panel"><div class="pharmacy-head"><h2>إضافة صيدلية</h2><button id="logout" class="btn secondary">تسجيل الخروج</button></div>
+<form id="pharmacyForm"><input type="hidden" id="editId"><div class="grid">
+<div class="field"><label>اسم الصيدلية</label><input id="name" required maxlength="100"></div><div class="field"><label>رقم الهاتف</label><input id="phone" type="tel"></div>
+<div class="field"><label>الحي</label><select id="neighborhood" required></select></div><div class="field"><label>العنوان التفصيلي</label><input id="address"></div>
+<div class="field"><label>يوم المناوبة المعتاد</label><select id="dutyWeekday" required><option value="">اختر اليوم</option><option value="0">الأحد</option><option value="1">الاثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option><option value="5">الجمعة</option><option value="6">السبت</option></select></div>
+<div class="field"><label>بداية الدوام (اختياري)</label><input id="openTime" type="time"></div><div class="field"><label>نهاية الدوام (اختياري)</label><input id="closeTime" type="time"></div>
+<div class="field"><label>خط العرض</label><input id="lat" type="number" step="any" required></div><div class="field"><label>خط الطول</label><input id="lng" type="number" step="any" required></div>
+</div><div class="toolbar"><button class="btn green">حفظ الصيدلية</button><button type="button" id="reset" class="btn secondary">تفريغ الحقول</button></div></form>
+<div id="adminMap" class="map"></div><p class="small muted">اضغط على الخريطة لتحديد موقع الصيدلية أو اسحب العلامة.</p></div>
+<div class="panel" style="margin-top:16px"><h2>الصيدليات المسجلة</h2><div class="table-wrap"><table><thead><tr><th>الصيدلية</th><th>الحي</th><th>يوم المناوبة</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="pharmacyRows"></tbody></table></div></div>
+<div class="panel" style="margin-top:16px"><h2>تأكيدات المناوبات</h2><div class="field"><label>تاريخ المناوبة</label><input type="date" id="scheduleDate"></div><div class="table-wrap"><table><thead><tr><th>الصيدلية</th><th>الحي</th><th>التأكيد</th><th>آخر تحديث</th></tr></thead><tbody id="scheduleRows"></tbody></table></div></div>
+</section></main><footer class="footer">دليل جرمانا</footer><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script type="module" src="admin.js"></script></body></html>

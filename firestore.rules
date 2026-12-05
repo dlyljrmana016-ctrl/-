@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+    function pharmacistProfile() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/pharmacists/$(request.auth.uid));
+    }
+    function ownsPharmacy(pharmacyId) {
+      return pharmacistProfile()
+        && get(/databases/$(database)/documents/pharmacists/$(request.auth.uid)).data.pharmacyId == pharmacyId;
+    }
+
+    match /pharmacyApplications/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.name is string
+        && request.resource.data.email is string
+        && request.resource.data.phone is string
+        && request.resource.data.neighborhood is string
+        && request.resource.data.address is string
+        && request.resource.data.dutyWeekday is int
+        && request.resource.data.dutyWeekday >= 0
+        && request.resource.data.dutyWeekday <= 6
+        && request.resource.data.lat is number
+        && request.resource.data.lng is number;
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /pharmacies/{pharmacyId} {
+      allow read: if resource.data.active == true || isAdmin() || ownsPharmacy(pharmacyId);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        ownsPharmacy(pharmacyId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['override', 'updatedAt'])
+        && request.resource.data.override in ['auto', 'open', 'closed']
+      );
+    }
+
+    match /pharmacists/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /dutySchedules/{scheduleId} {
+      allow read: if resource.data.status == 'confirmed' || isAdmin() || ownsPharmacy(resource.data.pharmacyId);
+      allow create: if isAdmin() || (
+        signedIn() && ownsPharmacy(request.resource.data.pharmacyId)
+        && request.resource.data.status in ['confirmed', 'declined']
+        && request.resource.data.date is string
+        && request.resource.data.updatedBy == request.auth.uid
+        && scheduleId == request.resource.data.pharmacyId + '_' + request.resource.data.date
+      );
+      allow update: if isAdmin() || (
+        signedIn() && ownsPharmacy(resource.data.pharmacyId)
+        && request.resource.data.pharmacyId == resource.data.pharmacyId
+        && request.resource.data.date == resource.data.date
+        && request.resource.data.status in ['confirmed', 'declined']
+        && request.resource.data.updatedBy == request.auth.uid
+      );
+      allow delete: if isAdmin();
+    }
+  }
+}
