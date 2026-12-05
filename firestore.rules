@@ -21,6 +21,7 @@ service cloud.firestore {
         && request.resource.data.uid == uid
         && request.resource.data.status == 'pending'
         && request.resource.data.name is string
+        && request.resource.data.name.size() <= 100
         && request.resource.data.email is string
         && request.resource.data.phone is string
         && request.resource.data.neighborhood is string
@@ -61,6 +62,7 @@ service cloud.firestore {
         signedIn() && ownsPharmacy(request.resource.data.pharmacyId)
         && request.resource.data.status in ['confirmed', 'declined']
         && request.resource.data.date is string
+        && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.updatedBy == request.auth.uid
         && scheduleId == request.resource.data.pharmacyId + '_' + request.resource.data.date
       );

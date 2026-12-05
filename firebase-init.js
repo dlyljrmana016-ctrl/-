@@ -1,11 +1,11 @@
 // Firebase setup: Daleel Germana Web
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc,
-  deleteDoc, query, where, orderBy, onSnapshot, serverTimestamp
+  deleteDoc, query, where, orderBy, onSnapshot, serverTimestamp, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -24,9 +24,9 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 
 export {
-  onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut,
+  onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut,
   collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc,
-  query, where, orderBy, onSnapshot, serverTimestamp
+  query, where, orderBy, onSnapshot, serverTimestamp, writeBatch
 };
 
 export const CENTER = { lat: 33.486, lng: 36.348, zoom: 14 };
@@ -72,4 +72,17 @@ export function haversineKm(a, b) {
   const x = Math.sin(dLat / 2) ** 2 +
     Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+
+export const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+
+export async function resetPassword(email) {
+  // Sends Firebase's built-in reset email; returns an Arabic message for the UI.
+  if (!email) return { ok: false, text: "اكتب بريدك الإلكتروني أولاً ثم اضغط «نسيت كلمة المرور»." };
+  try {
+    await sendPasswordResetEmail(auth, email);
+    return { ok: true, text: "إذا كان البريد مسجلاً، أرسلنا رابط إعادة تعيين كلمة المرور." };
+  } catch (e) {
+    return { ok: false, text: "تعذر إرسال رابط إعادة التعيين. تحقق من البريد وحاول لاحقاً." };
+  }
 }
