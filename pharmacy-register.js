@@ -1,7 +1,7 @@
-import {auth,db,firebaseConfigured,NEIGHBORHOODS,CENTER,createUserWithEmailAndPassword,signOut,collection,doc,setDoc,serverTimestamp} from "./firebase-init.js";
+import {auth,db,firebaseConfigured,NEIGHBORHOODS,CENTER,SQUARES,STREETS,fillOptions,createUserWithEmailAndPassword,signOut,collection,doc,setDoc,serverTimestamp} from "./firebase-init.js";
 const $=id=>document.getElementById(id);
 const say=(t,err=false)=>{$("message").textContent=t;$("message").className="notice"+(err?" error":"");};
-for(const n of NEIGHBORHOODS){const o=document.createElement("option");o.value=n;o.textContent=n;$("neighborhood").append(o);}
+fillOptions($("neighborhood"),NEIGHBORHOODS,"اختر الحي");fillOptions($("square"),SQUARES,"— بدون —");fillOptions($("street"),STREETS,"— بدون —");
 let map,marker;
 if(window.L){
  map=L.map("registerMap").setView([CENTER.lat,CENTER.lng],CENTER.zoom);
@@ -28,7 +28,7 @@ $("registerForm").onsubmit=async e=>{
   const cred=await createUserWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);createdUser=cred.user;
   const payload={
    uid:createdUser.uid,name:$("name").value.trim(),phone:$("phone").value.trim(),
-   neighborhood:$("neighborhood").value,address:$("address").value.trim(),
+   neighborhood:$("neighborhood").value,square:$("square").value,street:$("street").value,address:$("address").value.trim(),
    dutyWeekday:Number($("dutyWeekday").value),hours:{open:$("openTime").value,close:$("closeTime").value},
    lat,lng,email:$("email").value.trim().toLowerCase(),status:"pending",
    submittedAt:serverTimestamp()

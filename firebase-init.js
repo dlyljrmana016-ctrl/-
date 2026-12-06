@@ -31,9 +31,34 @@ export {
 
 export const CENTER = { lat: 33.486, lng: 36.348, zoom: 14 };
 export const NEIGHBORHOODS = [
-  "البلد", "ساحة السيوف", "الكورنيش", "الروضة", "المساكن",
-  "الحمصي", "الجمعيات", "أحياء أخرى"
+  "البلدة القديمة (الضيعة)", "حي الروضة", "حي القريات", "حي الوحدة", "حي التربة",
+  "حي النهضة", "حي الجناين (البساتين، جناين الورد، جناين البيدر)",
+  "منطقة كشكول", "منطقة النسيم", "منطقة دف الصخر", "منطقة الدخانية",
+  "منطقة الحمصي", "منطقة المعمل (معمل الكبريت / معمل الزجاج)",
+  "منطقة المزارع (مزارع المليحة، مزارع كفر بطنا)", "أحياء أخرى"
 ];
+export const SQUARES = ["ساحة السيوف", "ساحة الكرامة", "ساحة الخضر", "ساحة البيدر", "ساحة النجمة"];
+export const STREETS = [
+  "شارع الفارس", "شارع الروضة", "شارع البلدية", "شارع القريات", "شارع الحمصي",
+  "شارع الجناين", "شارع الوحدة", "شارع النهضة", "شارع الخضر", "شارع التربة",
+  "شارع كشكول الرئيسي", "شارع النسيم", "شارع الكورنيش (كورنيش جرمانا)",
+  "شارع الفرن الآلي", "شارع البيدر", "شارع جمعية الوفاء / الجمعيات"
+];
+
+export function fillOptions(select, items, placeholder) {
+  select.replaceChildren();
+  if (placeholder !== undefined) {
+    const o = document.createElement("option"); o.value = ""; o.textContent = placeholder; select.append(o);
+  }
+  for (const n of items) { const o = document.createElement("option"); o.value = n; o.textContent = n; select.append(o); }
+}
+
+// Keeps old saved values (e.g. an old neighborhood name) selectable when editing.
+export function ensureOption(select, value) {
+  if (value && ![...select.options].some(o => o.value === value)) {
+    const o = document.createElement("option"); o.value = value; o.textContent = value; select.append(o);
+  }
+}
 
 export function damascusDateKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
