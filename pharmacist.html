@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#087e75">
+  <title>بوابة الصيدلي | دليل صيدليات جرمانا</title>
+  <link rel="icon" href="logo-daleel-germana.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="siteHeader"></header>
+  <main class="container">
+    <section class="page-head"><h1>بوابة الصيدلي</h1><p>أدر ساعات دوامك ومناوبة الليلة بنفسك.</p></section>
+    <div id="message" class="notice hidden" role="status"></div>
+
+    <section id="login" class="panel auth-card">
+      <h2>تسجيل الدخول</h2>
+      <form id="loginForm" class="grid2" style="grid-template-columns:1fr;margin-top:12px">
+        <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required></div>
+        <div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required></div>
+        <button class="btn primary block">دخول</button>
+      </form>
+    </section>
+
+    <div id="dashboard" class="hidden">
+      <div id="reminder" class="reminder hidden">
+        <span>⏰ المناوبة تنتهي الساعة 1 صباحاً. هل تريد البقاء مفتوحاً ساعة إضافية؟</span>
+        <span class="actions"><button id="extend" class="btn primary" type="button">نعم، مدّد ساعة</button><button id="dismiss" class="btn ghost" type="button">لا، أغلق عند 1</button></span>
+      </div>
+
+      <section class="panel">
+        <div class="status-hero">
+          <div><h2 id="pharmacyName"></h2><p class="muted small" id="pharmacyMeta" style="margin:0"></p></div>
+          <div class="actions"><span id="liveStatus" class="status neutral"></span><button id="logout" class="btn ghost" type="button">تسجيل الخروج</button></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>مناوبة الليلة (9 م – 1 ص)</h2>
+        <p class="muted small">اختر الليالي التي ستكون فيها مناوباً. تفتح تلقائياً الساعة 9 م وتُغلق تلقائياً الساعة 1 ص، وسنذكّرك قبل النهاية لتمديدها.</p>
+        <div id="nights" class="night-chips"></div>
+        <div class="toolbar"><button id="notifyBtn" class="btn soft hidden" type="button">🔔 تفعيل تنبيه التمديد</button><button id="extendNow" class="btn ghost hidden" type="button">تمديد ساعة إضافية</button></div>
+      </section>
+
+      <section class="panel">
+        <h2>فتح وإغلاق الآن</h2>
+        <p class="muted small">الفتح اليدوي ينتهي تلقائياً عند 9 م. الإغلاق اليدوي ينتهي بنهاية الفترة الحالية. لا حاجة لأن تتذكر.</p>
+        <div class="actions">
+          <button id="setOpen" class="btn primary" type="button">مفتوحة الآن</button>
+          <button id="setClosed" class="btn danger" type="button">مغلقة الآن</button>
+          <button id="setAuto" class="btn ghost" type="button">العودة للدوام التلقائي</button>
+        </div>
+        <p id="openHint" class="muted small hidden">بعد 9 مساءً يكون الفتح عبر «مناوبة الليلة» فقط.</p>
+      </section>
+
+      <section class="panel">
+        <h2>ساعات الدوام اليومية</h2>
+        <form id="hoursForm"><div class="grid2">
+          <div class="field"><label for="openTime">بداية الدوام</label><input id="openTime" type="time" required></div>
+          <div class="field"><label for="closeTime">نهاية الدوام (حتى 9 م)</label><input id="closeTime" type="time" max="21:00" required></div>
+        </div><div class="toolbar"><button class="btn primary">حفظ الساعات</button></div></form>
+      </section>
+    </div>
+  </main>
+  <footer id="siteFooter"></footer>
+  <script type="module" src="pharmacist.js"></script>
+</body>
+</html>

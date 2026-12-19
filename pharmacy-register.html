@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#087e75">
+  <title>تسجيل صيدلية | دليل صيدليات جرمانا</title>
+  <link rel="icon" href="logo-daleel-germana.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+  <header id="siteHeader"></header>
+  <main class="container">
+    <section class="page-head"><h1>تسجيل صيدلية جديدة</h1><p>لن تظهر صيدليتك في الدليل قبل مراجعة الإدارة والموافقة عليها.</p></section>
+    <div id="message" class="notice hidden" role="status"></div>
+    <form id="registerForm">
+      <section class="panel">
+        <h2>بيانات الصيدلية</h2><p class="muted small">الصيدليات المقبولة هي صيدليات مدينة جرمانا فقط.</p>
+        <div class="grid2">
+          <div class="field"><label for="name">اسم الصيدلية *</label><input id="name" required maxlength="100"></div>
+          <div class="field"><label for="phone">رقم الهاتف *</label><input id="phone" type="tel" required maxlength="30" inputmode="tel"></div>
+          <div class="field"><label for="neighborhood">الحي *</label><select id="neighborhood" required></select></div>
+          <div class="field"><label for="address">العنوان التفصيلي *</label><input id="address" required maxlength="180" placeholder="الشارع، البناء، علامة مميزة"></div>
+          <div class="field"><label for="openTime">بداية الدوام *</label><input id="openTime" type="time" required></div>
+          <div class="field"><label for="closeTime">نهاية الدوام * (حتى 9 م)</label><input id="closeTime" type="time" max="21:00" required></div>
+        </div>
+        <p class="notice warn small">تُغلق الصيدلية تلقائياً عند الساعة 9 مساءً حتى لو نسيت إغلاقها. من 9 م إلى 1 ص تفتح فقط إذا فعّلت «مناوب الليلة».</p>
+      </section>
+
+      <section class="panel">
+        <h2>موقع الصيدلية</h2><p class="muted small">اضغط على الخريطة لتثبيت الدبوس أو اسحبه، أو استخدم موقعك الحالي إن كنت داخل الصيدلية.</p>
+        <div class="toolbar"><button type="button" class="btn primary" id="myLocation">⌖ استخدم موقعي الحالي</button><span id="locState" class="status neutral">لم يُحدد الموقع بعد</span></div>
+        <div id="registerMap" class="map"></div>
+      </section>
+
+      <section class="panel">
+        <h2>حساب الصيدلية</h2><p class="muted small">تستخدمه لتسجيل الدخول بعد الموافقة.</p>
+        <div class="grid2">
+          <div class="field"><label for="email">البريد الإلكتروني *</label><input id="email" type="email" autocomplete="email" required></div>
+          <span></span>
+          <div class="field"><label for="password">كلمة المرور * (8 أحرف على الأقل)</label><input id="password" type="password" minlength="8" autocomplete="new-password" required></div>
+          <div class="field"><label for="password2">تأكيد كلمة المرور *</label><input id="password2" type="password" minlength="8" autocomplete="new-password" required></div>
+        </div>
+        <p class="muted small">بإرسال الطلب تؤكد أن البيانات صحيحة وأنك مخوّل بإدارة هذه الصيدلية.</p>
+        <button class="btn primary block" id="submitBtn">إرسال طلب التسجيل</button>
+      </section>
+    </form>
+  </main>
+  <footer id="siteFooter"></footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="pharmacy-register.js"></script>
+</body>
+</html>

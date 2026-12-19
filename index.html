@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#087e75">
+  <meta name="description" content="دليل صيدليات جرمانا: الصيدليات القريبة منك، المفتوحة الآن، ومناوبة الليلة من 9 مساءً حتى 1 صباحاً.">
+  <title>دليل صيدليات جرمانا | الأقرب إليك ومناوبة الليلة</title>
+  <link rel="icon" href="logo-daleel-germana.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+  <header id="siteHeader"></header>
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <h1>صيدلية مفتوحة قريبة منك،<br>بدون ما تدور</h1>
+          <p>شوف الصيدليات المفتوحة الآن في أحياء جرمانا، ومين مناوب الليلة من 9 مساءً حتى 1 صباحاً، مع الاتصال والاتجاهات بضغطة وحدة.</p>
+          <div class="hero-actions">
+            <button id="locate" class="btn primary" type="button">⌖ الصيدليات القريبة مني</button>
+            <a class="btn soft" href="#duty">مناوبة الليلة</a>
+          </div>
+        </div>
+        <div class="hero-logo"><img src="logo-daleel-germana.png" alt="" width="290" height="290"></div>
+      </div>
+      <div class="container stats" aria-live="polite">
+        <div class="stat"><strong id="statTotal">–</strong><span>صيدلية في الدليل</span></div>
+        <div class="stat"><strong id="statOpen">–</strong><span>مفتوحة الآن</span></div>
+        <div class="stat"><strong id="statDuty">–</strong><span>مناوبة الليلة</span></div>
+      </div>
+    </section>
+
+    <div class="container">
+      <div id="message" class="notice hidden" role="status"></div>
+
+      <section id="nearby" class="block nearby hidden">
+        <div class="block-head"><div><h2>أقرب صيدليات مفتوحة إليك</h2><p id="locationInfo"></p></div></div>
+        <div id="nearbyResults" class="cards"></div>
+      </section>
+
+      <section id="duty" class="block">
+        <div class="block-head"><div><h2>مناوبة الليلة</h2><p>من 9 مساءً حتى 1 صباحاً. تظهر هنا الصيدليات التي فعّلت المناوبة فقط.</p></div></div>
+        <div class="search-panel">
+          <div class="field"><label for="dutyDate">ليلة المناوبة</label><input id="dutyDate" type="date"></div>
+          <div class="field"><label for="dutyArea">الحي</label><select id="dutyArea"></select></div>
+          <span></span>
+        </div>
+        <div id="dutyResults" class="cards" style="margin-top:14px"><p class="loading">جارٍ التحميل…</p></div>
+      </section>
+
+      <section id="pharmacies" class="block">
+        <div class="block-head"><div><h2>كل الصيدليات</h2><p id="countInfo"></p></div></div>
+        <div class="search-panel">
+          <div class="field"><label for="search">ابحث عن صيدلية</label><input id="search" type="search" placeholder="اسم الصيدلية أو العنوان…" autocomplete="off"></div>
+          <div class="field"><label for="area">الحي</label><select id="area"></select></div>
+          <button id="locate2" class="btn soft" type="button">⌖ استخدم موقعي</button>
+        </div>
+        <div class="chips" role="group" aria-label="تصفية">
+          <button class="chip on" data-filter="all" type="button">الكل</button>
+          <button class="chip" data-filter="open" type="button">مفتوحة الآن</button>
+          <button class="chip" data-filter="duty" type="button">مناوبة الليلة</button>
+        </div>
+        <div class="results">
+          <div id="pharmacyResults" class="cards"><p class="loading">جارٍ التحميل…</p></div>
+          <aside class="sticky"><div id="map" class="map" aria-label="خريطة صيدليات جرمانا"></div></aside>
+        </div>
+      </section>
+
+      <section class="block join">
+        <div><h2>عندك صيدلية بجرمانا؟</h2><p>سجّلها بالدليل، وبعد موافقة الإدارة بتدير ساعات دوامك ومناوبتك بنفسك.</p></div>
+        <a class="btn primary" href="pharmacy-register.html">سجّل صيدليتك</a>
+      </section>
+    </div>
+  </main>
+  <footer id="siteFooter"></footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="index.js"></script>
+</body>
+</html>

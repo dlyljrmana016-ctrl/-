@@ -1,0 +1,66 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+    // الصيدلي يملك صيدليته فقط وبشرط أن يكون حسابه فعّالاً (التعطيل من الإدارة يوقفه فوراً)
+    function ownsPharmacy(pharmacyId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/pharmacists/$(request.auth.uid))
+        && get(/databases/$(database)/documents/pharmacists/$(request.auth.uid)).data.pharmacyId == pharmacyId
+        && get(/databases/$(database)/documents/pharmacists/$(request.auth.uid)).data.active == true;
+    }
+    // المدينة محصورة بجرمانا: أحياء محددة + إحداثيات داخل حدودها (نفس القيم في shared.js)
+    function validArea(a) {
+      return a in ['جناين','تربة','نسيم','ساحة السيوف','ساحة الكرامة','القوس','نهضة',
+                   'البلدية','الروضة','دف الصخر','قريات','الوحدة','كرم صمادة','كورنيش المزارع'];
+    }
+    function validPoint(d) {
+      return d.lat is number && d.lng is number
+        && d.lat >= 33.465 && d.lat <= 33.512 && d.lng >= 36.32 && d.lng <= 36.385;
+    }
+
+    match /pharmacyApplications/{uid} {
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.name is string
+        && request.resource.data.email is string
+        && request.resource.data.phone is string
+        && request.resource.data.address is string
+        && validArea(request.resource.data.neighborhood)
+        && validPoint(request.resource.data)
+        && request.resource.data.hours.close <= '21:00';
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    match /pharmacies/{pharmacyId} {
+      allow read: if resource.data.active == true || isAdmin() || ownsPharmacy(pharmacyId);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        ownsPharmacy(pharmacyId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['override', 'overrideUntil', 'dutyNights', 'extendUntil', 'hours', 'updatedAt'])
+        && request.resource.data.override in ['auto', 'open', 'closed']
+        && request.resource.data.dutyNights.size() <= 8
+        && request.resource.data.hours.close <= '21:00'
+      );
+    }
+
+    match /pharmacists/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;   // تُنشأ يدوياً من Firebase Console
+    }
+  }
+}

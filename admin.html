@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>لوحة الإدارة | دليل صيدليات جرمانا</title>
+  <link rel="icon" href="logo-daleel-germana.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+  <header id="siteHeader"></header>
+  <main class="container">
+    <section class="page-head"><h1>لوحة الإدارة</h1><p>قبول الصيدليات وتعطيلها وحذفها وإدارة بياناتها.</p></section>
+    <div id="message" class="notice hidden" role="status"></div>
+
+    <section id="login" class="panel auth-card">
+      <h2>دخول المدير</h2>
+      <form id="loginForm" class="grid2" style="grid-template-columns:1fr;margin-top:12px">
+        <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required></div>
+        <div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required></div>
+        <button class="btn primary block">دخول</button>
+      </form>
+    </section>
+
+    <div id="dashboard" class="hidden">
+      <div class="admin-stats">
+        <div class="stat"><strong id="sPending">0</strong><span>طلبات بانتظار الموافقة</span></div>
+        <div class="stat"><strong id="sActive">0</strong><span>صيدليات فعّالة</span></div>
+        <div class="stat"><strong id="sDisabled">0</strong><span>صيدليات معطلة</span></div>
+        <div class="stat"><strong id="sDuty">0</strong><span>مناوبة الليلة</span></div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tab on" data-tab="requests" type="button">طلبات التسجيل</button>
+        <button class="tab" data-tab="pharmacies" type="button">الصيدليات</button>
+        <button class="tab" data-tab="form" type="button">إضافة / تعديل صيدلية</button>
+        <button id="logout" class="btn ghost" type="button" style="margin-inline-start:auto">تسجيل الخروج</button>
+      </div>
+
+      <section id="tab-requests" class="panel">
+        <div class="toolbar" style="justify-content:space-between"><h2>طلبات التسجيل</h2>
+          <select id="appFilter" style="width:auto"><option value="pending">بانتظار الموافقة</option><option value="rejected">المرفوضة</option></select></div>
+        <div id="applicationRows" class="cards"></div>
+      </section>
+
+      <section id="tab-pharmacies" class="panel hidden">
+        <div class="toolbar"><h2 style="margin:0;flex:1">الصيدليات المسجلة</h2>
+          <input id="pSearch" type="search" placeholder="بحث بالاسم…" style="width:200px">
+          <select id="pFilter" style="width:auto"><option value="">الكل</option><option value="active">فعّالة</option><option value="disabled">معطلة</option></select></div>
+        <div class="table-wrap"><table><thead><tr><th>الصيدلية</th><th>الحي</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody id="pharmacyRows"></tbody></table></div>
+      </section>
+
+      <section id="tab-form" class="panel hidden">
+        <h2 id="formTitle">إضافة صيدلية</h2>
+        <form id="pharmacyForm"><input type="hidden" id="editId">
+          <div class="grid2">
+            <div class="field"><label for="name">اسم الصيدلية *</label><input id="name" required maxlength="100"></div>
+            <div class="field"><label for="phone">رقم الهاتف</label><input id="phone" type="tel"></div>
+            <div class="field"><label for="neighborhood">الحي *</label><select id="neighborhood" required></select></div>
+            <div class="field"><label for="address">العنوان</label><input id="address" maxlength="180"></div>
+            <div class="field"><label for="openTime">بداية الدوام</label><input id="openTime" type="time"></div>
+            <div class="field"><label for="closeTime">نهاية الدوام (حتى 9 م)</label><input id="closeTime" type="time" max="21:00"></div>
+          </div>
+          <div class="toolbar"><span id="locState" class="status neutral">لم يُحدد الموقع</span><span class="muted small">اضغط على الخريطة أو اسحب الدبوس.</span></div>
+          <div id="adminMap" class="map"></div>
+          <div class="toolbar"><button class="btn primary">حفظ الصيدلية</button><button type="button" id="reset" class="btn ghost">تفريغ</button></div>
+        </form>
+      </section>
+    </div>
+  </main>
+  <footer id="siteFooter"></footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
