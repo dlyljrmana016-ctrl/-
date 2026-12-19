@@ -1,7 +1,7 @@
 import { db, collection, query, where, onSnapshot } from "./firebase-init.js";
 import {
   $, el, say, mountChrome, fillNeighborhoods, makeMap, clock, getStatus, hoursText, offLabel,
-  haversineKm, inBounds, directionsUrl, telUrl, waUrl, share, pharmacyShareText, CENTER
+  haversineKm, inBounds, directionsUrl, telUrl, waUrl, share, pharmacyShareText, BOUNDS
 } from "./shared.js";
 
 mountChrome("home");
@@ -70,10 +70,15 @@ function card(p) {
 }
 
 /* ---------- الخريطة والتحديد المتبادل ---------- */
-const iconFor = (p, sel) => L.divIcon({
-  className: "", iconSize: sel ? [26, 26] : [18, 18], iconAnchor: sel ? [13, 26] : [9, 18],
-  html: `<span class="pin${getStatus(p).open ? " on" : ""}${sel ? " sel" : ""}"></span>`
-});
+const iconFor = (p, sel) => {
+  const st = getStatus(p);
+  const kind = st.duty && st.open ? "duty-now" : st.duty ? "duty-night" : st.open ? "open" : "closed";
+  return L.divIcon({
+    className: "pharmacy-marker", iconSize: sel ? [38, 46] : [32, 40],
+    iconAnchor: sel ? [19, 43] : [16, 38], popupAnchor: [0, -36],
+    html: `<span class="pin ${kind}${sel ? " sel" : ""}"><span>✚</span></span>`
+  });
+};
 
 function popup(p) {
   const st = getStatus(p);
@@ -84,23 +89,23 @@ function popup(p) {
 
 function drawMap(fit) {
   layer.clearLayers(); userLayer.clearLayers(); markers.clear();
-  for (const p of shown) {
+  for (const p of shown.filter(x => inBounds(x.lat, x.lng))) {
     const m = L.marker([p.lat, p.lng], { icon: iconFor(p, p.id === selectedId) }).addTo(layer).bindPopup(() => popup(p));
     m.on("click", () => select(p.id, { scroll: true }));
     markers.set(p.id, m);
   }
-  if (userPos) L.circleMarker([userPos.lat, userPos.lng], { radius: 8, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 })
+  if (userPos && inBounds(userPos.lat, userPos.lng)) L.circleMarker([userPos.lat, userPos.lng], { radius: 8, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 })
     .addTo(userLayer).bindTooltip("موقعك");
   if (fit) fitMap();
 }
 
 function fitMap() {
-  const pool = mode === "nearby" && userPos ? shown.slice(0, 5) : shown;
+  const pool = (mode === "nearby" && userPos ? shown.slice(0, 5) : shown).filter(p => inBounds(p.lat, p.lng));
   const pts = pool.map(p => [p.lat, p.lng]);
   if (userPos && inBounds(userPos.lat, userPos.lng)) pts.push([userPos.lat, userPos.lng]);
-  if (!pts.length) map.setView([CENTER.lat, CENTER.lng], CENTER.zoom);
+  if (!pts.length) map.fitBounds([[BOUNDS.south, BOUNDS.west], [BOUNDS.north, BOUNDS.east]], { padding: [8, 8] });
   else if (pts.length === 1) map.setView(pts[0], 16);
-  else map.fitBounds(pts, { padding: [40, 40], maxZoom: 16 });
+  else map.fitBounds(pts, { padding: [28, 28], maxZoom: 16 });
 }
 
 /** تحديد صيدلية: يظلل البطاقة والدبوس معاً، ويحرك الخريطة أو القائمة عند الحاجة */
@@ -112,7 +117,7 @@ function select(id, { fly = false, scroll = false } = {}) {
     if (p && markers.has(pid)) markers.get(pid).setIcon(iconFor(p, pid === id));
   }
   const p = shown.find(x => x.id === id);
-  if (fly && map && p) { map.flyTo([p.lat, p.lng], 17, { duration: 0.6 }); markers.get(id)?.openPopup(); }
+  if (fly && map && p && inBounds(p.lat, p.lng)) { map.flyTo([p.lat, p.lng], 17, { duration: 0.6 }); markers.get(id)?.openPopup(); }
   if (scroll) document.querySelector(`.pharmacy[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 

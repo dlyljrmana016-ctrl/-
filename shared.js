@@ -70,13 +70,13 @@ export function mountChrome(active) {
   $("siteHeader").className = "site-header";
   $("siteHeader").innerHTML = `<div class="container header-inner">
     <button class="icon-btn" id="menuBtn" type="button" aria-label="فتح القائمة" aria-controls="drawer" aria-expanded="false">☰</button>
-    <a class="brand" href="index.html"><img src="logo-daleel-germana.png" alt="شعار دليل صيدليات جرمانا">
-      <span><strong>دليل صيدليات جرمانا</strong><small>الأقرب إليك ومناوبة الليلة</small></span></a>
+    <a class="brand" href="index.html"><img src="logo-daleel-germana.png" alt="شعار دليل جرمانا">
+      <span><strong>دليل جرمانا</strong><small>الصيدليات المناوبة في جرمانا</small></span></a>
     <a class="btn soft header-cta" href="pharmacist.html">🔑 دخول الصيدلية</a></div>`;
 
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay" id="overlay"></div>
     <aside class="drawer" id="drawer" aria-label="القائمة الجانبية">
-      <div class="drawer-head"><img src="logo-daleel-germana.png" alt=""><strong>دليل صيدليات جرمانا</strong>
+      <div class="drawer-head"><img src="logo-daleel-germana.png" alt=""><strong>دليل جرمانا</strong>
         <button class="icon-btn" id="closeMenu" type="button" aria-label="إغلاق القائمة">✕</button></div>
       <nav>${NAV.map(([h, i, t, k]) => `<a href="${h}"${k === active ? ' class="active"' : ""}><span>${i}</span>${t}</a>`).join("")}</nav>
       <div class="drawer-cta" style="margin-bottom:0"><p>ثبّت الدليل كتطبيق على هاتفك للوصول السريع.</p>
@@ -224,11 +224,15 @@ export const telUrl = p => "tel:" + String(p.phone).replace(/[^\d+]/g, "");
 /** خريطة مقيّدة بحدود جرمانا */
 export function makeMap(id) {
   if (!window.L) return null;
-  const pad = 0.02;
+  const germanaBounds = L.latLngBounds(
+    [BOUNDS.south, BOUNDS.west], [BOUNDS.north, BOUNDS.east]
+  );
   const map = L.map(id, {
-    minZoom: 13, maxBoundsViscosity: 1,
-    maxBounds: [[BOUNDS.south - pad, BOUNDS.west - pad], [BOUNDS.north + pad, BOUNDS.east + pad]]
+    minZoom: 13, maxZoom: 19, maxBounds: germanaBounds, maxBoundsViscosity: 1,
+    zoomControl: false, preferCanvas: true
   }).setView([CENTER.lat, CENTER.lng], CENTER.zoom);
+  L.control.zoom({ position: "bottomright" }).addTo(map);
+  map.fitBounds(germanaBounds, { padding: [8, 8] });
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
   return map;
 }
@@ -280,7 +284,7 @@ export async function share(title, text) {
   const url = new URL("index.html", location.href).href;
   try {
     if (navigator.share) return await navigator.share({ title, text, url });
-    await navigator.clipboard.writeText(`${text}\n\nدليل صيدليات جرمانا: ${url}`);
+    await navigator.clipboard.writeText(`${text}\n\nدليل جرمانا: ${url}`);
     say("تم نسخ المعلومات، الصقها في أي محادثة.");
   } catch (e) { if (e.name !== "AbortError") say("تعذرت المشاركة.", "error"); }
 }

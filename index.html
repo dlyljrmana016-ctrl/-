@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#087e75">
-  <meta name="description" content="دليل صيدليات جرمانا: الصيدليات القريبة منك، المفتوحة الآن، ومناوبة الليلة من 9 مساءً حتى 1 صباحاً.">
-  <title>دليل صيدليات جرمانا | الأقرب إليك ومناوبة الليلة</title>
+  <meta name="theme-color" content="#087b55">
+  <meta name="description" content="الدليل الموثوق للصيدليات المناوبة والطوارئ في جرمانا.">
+  <title>دليل جرمانا - الصيدليات المناوبة</title>
   <link rel="icon" href="logo-daleel-germana.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -23,8 +23,8 @@
       <div class="container hero-inner">
         <div>
           <span class="eyebrow">مبادرة مجتمعية غير ربحية · جرمانا</span>
-          <h1>صيدلية مفتوحة قريبة منك<br>بلحظات</h1>
-          <p>اعرف الأقرب إليك، ومين مفتوح الآن، ومين مناوب الليلة من 9 مساءً حتى 1 صباحاً، مع الاتصال والاتجاهات بضغطة وحدة.</p>
+          <h1>دليلك الموثوق للصيدليات<br>المناوبة في جرمانا</h1>
+          <p>اعثر بسهولة على الصيدليات القريبة والمفتوحة الآن، وتعرّف إلى مناوبات الليلة، مع العناوين ووسائل الاتصال والوصول إلى الموقع.</p>
           <button class="btn soft install-trigger hidden" type="button" style="margin-top:16px">📲 ثبّت التطبيق على هاتفك</button>
         </div>
         <div class="hero-logo"><img src="logo-daleel-germana.png" alt="" width="210" height="210"></div>
@@ -45,9 +45,17 @@
           <span class="mc-icon">📋</span><strong>كل الصيدليات</strong><small><b id="count-all">–</b> صيدلية</small></button>
       </section>
 
+      <section class="visual-services" aria-label="خدمات دليل الصيدليات">
+        <article><img src="assets/pharmacy-3d.webp" alt=""><strong>صيدليات جرمانا</strong></article>
+        <article><img src="assets/night-pharmacy-3d.webp" alt=""><strong>مناوبات ليلية</strong></article>
+        <article><img src="assets/delivery-3d.webp" alt=""><strong>توصيل الأدوية</strong></article>
+        <article><img src="assets/map-3d.webp" alt=""><strong>حسب الأحياء</strong></article>
+        <article><img src="assets/emergency-3d.webp" alt=""><strong>اتصال عاجل</strong></article>
+      </section>
+
       <section id="finder" class="finder">
         <div class="searchbar">
-          <label class="search-field"><span>🔍</span><input id="search" type="search" placeholder="ابحث باسم الصيدلية أو العنوان أو اسم دواء…" autocomplete="off" aria-label="بحث"></label>
+          <label class="search-field"><span>🔍</span><input id="search" type="search" placeholder="ابحث عن صيدلية، دواء، أو شارع في جرمانا…" autocomplete="off" aria-label="بحث"></label>
           <select id="area" aria-label="الحي"></select>
           <button id="locate" class="btn primary" type="button">⌖ موقعي</button>
         </div>
@@ -71,7 +79,7 @@
           </div>
           <aside class="map-col">
             <div id="map" class="map" aria-label="خريطة صيدليات جرمانا"></div>
-            <div class="legend"><span><i style="background:var(--green)"></i>مفتوحة</span><span><i style="background:var(--red)"></i>مغلقة</span><span><i style="background:var(--blue)"></i>موقعك</span></div>
+            <div class="legend"><span><i class="legend-open"></i>مفتوحة</span><span><i class="legend-duty"></i>مناوبة الآن</span><span><i class="legend-night"></i>مناوبة ليلية</span><span><i class="legend-closed"></i>مغلقة</span><span><i class="legend-user"></i>موقعك</span></div>
           </aside>
         </div>
       </section>

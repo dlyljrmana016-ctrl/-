@@ -118,7 +118,7 @@ function paintLive() {
   if (inReminder && !notified.has(c.night)) {
     notified.add(c.night);
     if ("Notification" in window && Notification.permission === "granted")
-      new Notification("دليل صيدليات جرمانا", { body: "المناوبة تنتهي الساعة 1 ص. هل تريد التمديد؟", icon: "logo-daleel-germana.png" });
+      new Notification("دليل جرمانا", { body: "المناوبة تنتهي الساعة 1 ص. هل تريد التمديد؟", icon: "logo-daleel-germana.png" });
   }
 }
 setInterval(paintLive, 30000);

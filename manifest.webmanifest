@@ -1,7 +1,7 @@
 {
-  "name": "دليل صيدليات جرمانا",
+  "name": "دليل جرمانا - الصيدليات المناوبة",
   "short_name": "دليل جرمانا",
-  "description": "الصيدليات القريبة منك والمفتوحة الآن ومناوبة الليلة في جرمانا.",
+  "description": "الدليل الموثوق للصيدليات المناوبة والطوارئ في جرمانا.",
   "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "dir": "rtl",
   "lang": "ar",
   "background_color": "#ffffff",
-  "theme_color": "#087e75",
+  "theme_color": "#087b55",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

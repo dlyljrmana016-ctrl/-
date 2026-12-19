@@ -5,7 +5,7 @@ import {
 } from "./shared.js";
 
 mountChrome("register");
-mountWelcome("welcome", "أهلاً بك في دليل صيدليات جرمانا",
+mountWelcome("welcome", "أهلاً بك في دليل جرمانا",
   ["سجّل صيدليتك وكن الأقرب لأهلك", "مناوبتك بضغطة زر", "إدارة دوامك وعطلتك بسهولة", "ظهور مجاني على الخريطة"]);
 fillNeighborhoods($("neighborhood"), "اختر الحي");
 fillWeeklyOff($("weeklyOff"));

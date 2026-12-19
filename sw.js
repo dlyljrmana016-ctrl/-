@@ -1,9 +1,11 @@
 // Service Worker: يجعل الموقع قابلاً للتثبيت ويفتح هيكله بلا إنترنت.
 // بيانات Firestore لا تُخزَّن هنا (لها تخزينها الخاص)، وبلاط الخريطة لا يُخزَّن.
-const VERSION = "daleel-v2";
-const SHELL = ["./", "index.html", "about.html", "pharmacist.html", "pharmacy-register.html", "styles.css",
-  "shared.js", "firebase-init.js", "index.js", "pharmacist.js", "pharmacy-register.js",
-  "logo-daleel-germana.png", "icon-192.png", "manifest.webmanifest"];
+const VERSION = "daleel-v3";
+const SHELL = ["./", "index.html", "about.html", "admin.html", "pharmacist.html", "pharmacy-register.html", "styles.css",
+  "shared.js", "firebase-init.js", "index.js", "admin.js", "pharmacist.js", "pharmacy-register.js",
+  "logo-daleel-germana.png", "icon-192.png", "manifest.webmanifest",
+  "assets/pharmacy-3d.webp", "assets/night-pharmacy-3d.webp", "assets/delivery-3d.webp",
+  "assets/map-3d.webp", "assets/emergency-3d.webp", "assets/location-3d.webp", "icon-512.png", "apple-touch-icon.png"];
 const CDN = ["unpkg.com", "fonts.googleapis.com", "fonts.gstatic.com", "www.gstatic.com"];
 
 self.addEventListener("install", e => {
