@@ -20,7 +20,7 @@ function card(p) {
   const st = getStatus(p), d = dist(p), hrs = hoursText(p), off = offLabel(p);
   const q = $("search").value.trim().toLowerCase();
   const meds = q ? (p.medicines || []).filter(m => m.toLowerCase().includes(q)) : [];
-  const wa = waUrl(p, meds[0] ? `السلام عليكم، هل يتوفر عندكم ${meds[0]}؟` : undefined);
+  const wa = waUrl(p, meds[0] ? `مرحبا ، هل يتوفر عندكم ${meds[0]}؟` : undefined);
   return el("article", { class: "pharmacy" + (st.open ? " is-open" : "") },
     el("div", { class: "pharmacy-head" },
       el("h3", { text: p.name }),
