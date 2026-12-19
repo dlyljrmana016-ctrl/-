@@ -1,206 +1,57 @@
-import {
-  DEMO_MODE, getFirebase, getStatus, getNow, esc, directionsUrl, todayHoursText,
-  makeMap, pinIcon, STATUS_COLORS, distanceKm, formatDistance, whatsappUrl,
-} from "./common.js";
-import { demoPharmacies } from "./demo-data.js";
-
-const $ = (s) => document.querySelector(s);
-let all = [];
-let filter = "all";
-let markers = {};
-let userPos = null; // [lat, lng] بعد الضغط على زر "أقرب صيدلية"
-let nearestId = null;
-const map = makeMap("map");
-const layer = L.layerGroup().addTo(map);
-const userLayer = L.layerGroup().addTo(map);
-
-async function load() {
-  if (DEMO_MODE) {
-    $("#demoNotice").classList.remove("hidden");
-    return demoPharmacies();
-  }
-  const { db, fs } = await getFirebase();
-  const snap = await fs.getDocs(
-    fs.query(fs.collection(db, "pharmacies"), fs.where("approved", "==", true))
-  );
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+import {db,firebaseConfigured,CENTER,NEIGHBORHOODS,collection,query,where,onSnapshot,getDocs,formatDate,haversineKm,damascusDateKey} from "./firebase-init.js";
+const $=id=>document.getElementById(id);
+const msg=(t,err=false)=>{$("message").textContent=t;$("message").className="notice"+(err?" error":"");};
+const today=damascusDateKey();$("dutyDate").value=today;
+for(const id of ["area","dutyArea"])for(const n of NEIGHBORHOODS){const o=document.createElement("option");o.value=n;o.textContent=n;$(id).append(o);}
+let pharmacies=[],confirmed=[],userPos=null,map=null,markers=[];
+if(window.L){map=L.map("map").setView([CENTER.lat,CENTER.lng],CENTER.zoom);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"}).addTo(map);}
+function operating(p){
+ if(p.override==="open")return["مفتوحة الآن","success"];
+ if(p.override==="closed")return["مغلقة الآن","danger"];
+ if(!p.hours?.open||!p.hours?.close)return["ساعات العمل غير محددة","neutral"];
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Damascus",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
+ const now=parts[0]*60+parts[1],[oh,om]=p.hours.open.split(":").map(Number),[ch,cm]=p.hours.close.split(":").map(Number),start=oh*60+om,end=ch*60+cm;
+ const open=end<start?(now>=start||now<end):(now>=start&&now<end);
+ return[open?"مفتوحة الآن":"مغلقة الآن",open?"success":"danger"];
 }
-
-const rank = { duty: 0, open: 1, closed: 2 };
-const distOf = (p) =>
-  userPos && typeof p.lat === "number" ? distanceKm(userPos[0], userPos[1], p.lat, p.lng) : null;
-
-function visible() {
-  const q = $("#q").value.trim().toLowerCase();
-  const now = getNow();
-  return all
-    .map((p) => ({ p, s: getStatus(p, now), d: distOf(p) }))
-    .filter(({ p, s }) => {
-      if (filter === "open" && !s.open) return false;
-      if (filter === "closed" && s.open) return false;
-      if (filter === "duty" && s.key !== "duty") return false;
-      if (q && !(`${p.name} ${p.address}`.toLowerCase().includes(q))) return false;
-      return true;
-    })
-    .sort(
-      (a, b) =>
-        rank[a.s.key] - rank[b.s.key] ||
-        (userPos ? (a.d ?? 1e9) - (b.d ?? 1e9) : a.p.name.localeCompare(b.p.name, "ar"))
-    );
+function pharmacyCard(p,isDuty=false){
+ const [st,cl]=operating(p),el=document.createElement("article");el.className="pharmacy";
+ const head=document.createElement("div");head.className="pharmacy-head";const h=document.createElement("h3");h.textContent=p.name||"صيدلية";const badge=document.createElement("span");badge.className="status "+cl;badge.textContent=st;head.append(h,badge);
+ const meta=document.createElement("div");meta.className="meta";const area=document.createElement("span");area.textContent=[p.neighborhood,p.address].filter(Boolean).join(" · ");const distance=document.createElement("span");if(userPos&&Number.isFinite(p.lat)&&Number.isFinite(p.lng))distance.textContent=`تبعد ${haversineKm(userPos,{lat:p.lat,lng:p.lng}).toFixed(1)} كم`;meta.append(area,distance);
+ const actions=document.createElement("div");actions.className="actions";
+ if(isDuty){const duty=document.createElement("span");duty.className="status success";duty.textContent="أكدت مناوبة اليوم";head.append(duty);}
+ if(p.phone){const tel=document.createElement("a");tel.className="btn green";tel.href="tel:"+p.phone;tel.textContent="اتصال";actions.append(tel);}
+ if(Number.isFinite(p.lat)&&Number.isFinite(p.lng)){const loc=document.createElement("a");loc.className="btn secondary";loc.href=`https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=17/${p.lat}/${p.lng}`;loc.target="_blank";loc.rel="noopener";loc.textContent="عرض الموقع";actions.append(loc);}
+ el.append(head,meta,actions);return el;
 }
-
-function counts() {
-  const now = getNow();
-  const st = all.map((p) => getStatus(p, now));
-  $("#c-all").textContent = st.length;
-  $("#c-open").textContent = st.filter((s) => s.open).length;
-  $("#c-duty").textContent = st.filter((s) => s.key === "duty").length;
-  $("#c-closed").textContent = st.filter((s) => !s.open).length;
+function render(){
+ const q=$("search").value.trim().toLowerCase(),area=$("area").value;
+ const list=pharmacies.filter(p=>(!area||p.neighborhood===area)&&(!q||[p.name,p.address,p.neighborhood].join(" ").toLowerCase().includes(q)));
+ list.sort((a,b)=>{if(!userPos)return 0;const da=Number.isFinite(a.lat)&&Number.isFinite(a.lng)?haversineKm(userPos,{lat:a.lat,lng:a.lng}):Infinity;const dbb=Number.isFinite(b.lat)&&Number.isFinite(b.lng)?haversineKm(userPos,{lat:b.lat,lng:b.lng}):Infinity;return da-dbb;});
+ $("pharmacyResults").replaceChildren(...(list.length?list.map(p=>pharmacyCard(p)):[Object.assign(document.createElement("p"),{className:"muted",textContent:"لا توجد صيدليات مسجلة حالياً."})]));
+ const dArea=$("dutyArea").value,dlist=confirmed.filter(p=>!dArea||p.neighborhood===dArea);
+ $("dutyResults").replaceChildren(...(dlist.length?dlist.map(p=>pharmacyCard(p,true)):[Object.assign(document.createElement("p"),{className:"muted",textContent:"لا توجد صيدليات أكدت المناوبة لهذا اليوم حتى الآن."})]));
+ markers.forEach(m=>m.remove());markers=[];
+ if(map)pharmacies.forEach(p=>{if(Number.isFinite(p.lat)&&Number.isFinite(p.lng)){const m=L.marker([p.lat,p.lng]).addTo(map).bindPopup(`<b>${esc(p.name||"صيدلية")}</b><br>${esc(p.neighborhood||"")}`);markers.push(m);}});
 }
-
-function render() {
-  counts();
-  const items = visible();
-  layer.clearLayers();
-  markers = {};
-
-  $("#list").innerHTML = items.length
-    ? items
-        .map(({ p, s, d }) => {
-          const wa = whatsappUrl(p);
-          return `
-      <article class="card ${s.key} ${p.id === nearestId ? "hl" : ""}" data-id="${esc(p.id)}">
-        <h3><span>${esc(p.name)}${p.id === nearestId ? '<span class="tag-near">الأقرب</span>' : ""}</span>
-          <span class="badge ${s.key}">${s.label}</span></h3>
-        <p class="muted">📍 ${esc(p.address || "—")}${d != null ? ` • 📏 ${formatDistance(d)}` : ""}</p>
-        <p class="muted">🕒 اليوم: ${todayHoursText(p, getNow())} • ${esc(s.detail)}</p>
-        <div class="actions">
-          <a class="btn" href="${directionsUrl(p)}" target="_blank" rel="noopener">🧭 سير</a>
-          ${p.phone ? `<a class="btn ghost" href="tel:${esc(p.phone)}">📞 اتصال</a>` : ""}
-          ${wa ? `<a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">💬 واتساب</a>` : ""}
-          <button class="btn ghost" data-show="${esc(p.id)}">🗺️ على الخريطة</button>
-        </div>
-      </article>`;
-        })
-        .join("")
-    : `<div class="empty">لا توجد صيدليات مطابقة حالياً.</div>`;
-
-  items.forEach(({ p, s }) => {
-    if (typeof p.lat !== "number" || typeof p.lng !== "number") return;
-    const m = L.marker([p.lat, p.lng], { icon: pinIcon(STATUS_COLORS[s.key]) }).addTo(layer);
-    m.bindPopup(
-      `<b>${esc(p.name)}</b><br>${s.label} • ${esc(s.detail)}<br>
-       <a href="${directionsUrl(p)}" target="_blank" rel="noopener">🧭 سير</a>`
-    );
-    markers[p.id] = m;
-  });
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+async function loadDuty(){
+ if(!firebaseConfigured)return;
+ try{
+  const d=$("dutyDate").value;
+  const snap=await getDocs(query(collection(db,"dutySchedules"),where("date","==",d),where("status","==","confirmed")));
+  const ids=snap.docs.map(x=>x.data().pharmacyId);confirmed=pharmacies.filter(p=>ids.includes(p.id));render();
+ }catch(e){msg("تعذر تحميل المناوبات. تحقق من قواعد Firestore.",true);console.error(e);}
 }
-
-// ---------- أقرب صيدلية مفتوحة ----------
-let noteTimer;
-function note(text) {
-  const el = $("#geoMsg");
-  el.textContent = text;
-  el.classList.remove("hidden");
-  clearTimeout(noteTimer);
-  noteTimer = setTimeout(() => el.classList.add("hidden"), 7000);
+$("search").oninput=render;$("area").onchange=render;$("dutyArea").onchange=render;$("dutyDate").onchange=loadDuty;
+function locate(silent=false){
+ if(!navigator.geolocation){if(!silent)$("locationInfo").textContent="المتصفح لا يدعم تحديد الموقع.";return;}
+ $("locationInfo").textContent="جارٍ تحديد موقعك…";
+ navigator.geolocation.getCurrentPosition(pos=>{userPos={lat:pos.coords.latitude,lng:pos.coords.longitude};$("locationInfo").textContent="تم ترتيب الصيدليات حسب قربها منك.";render();if(map)map.setView([userPos.lat,userPos.lng],15);},()=>{$("locationInfo").textContent="لم يُسمح بتحديد الموقع؛ يمكنك تصفح الصيدليات حسب الحي.";},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
 }
-
-function showUser() {
-  userLayer.clearLayers();
-  if (!userPos) return;
-  L.circleMarker(userPos, {
-    radius: 9, color: "#fff", weight: 3, fillColor: "#1a73e8", fillOpacity: 1,
-  }).addTo(userLayer).bindTooltip("موقعك");
+$("locate").onclick=()=>locate(false);
+if(!firebaseConfigured){msg("الدليل يعمل كواجهة زائر، لكن يلزم ربط Firebase لعرض بيانات الصيدليات الحقيقية.",true);$("pharmacyResults").textContent="بانتظار ربط قاعدة البيانات.";$("dutyResults").textContent="بانتظار ربط قاعدة البيانات.";}
+else{
+ onSnapshot(query(collection(db,"pharmacies"),where("active","==",true)),snap=>{pharmacies=snap.docs.map(d=>({id:d.id,...d.data()}));render();loadDuty();},e=>{msg("تعذر قراءة الصيدليات. تحقق من قواعد Firestore.",true);console.error(e);});
+ locate(true);
 }
-
-function findNearestOpen() {
-  const now = getNow();
-  return all
-    .filter((p) => typeof p.lat === "number" && getStatus(p, now).open)
-    .map((p) => ({ p, d: distanceKm(userPos[0], userPos[1], p.lat, p.lng) }))
-    .sort((a, b) => a.d - b.d)[0];
-}
-
-$("#nearBtn").addEventListener("click", () => {
-  const btn = $("#nearBtn");
-  if (!navigator.geolocation) return note("متصفحك لا يدعم تحديد الموقع.");
-  const label = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = "⏳ جاري تحديد موقعك...";
-
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      btn.disabled = false;
-      btn.textContent = label;
-      userPos = [pos.coords.latitude, pos.coords.longitude];
-      showUser();
-
-      const best = findNearestOpen();
-      if (!best) {
-        nearestId = null;
-        render();
-        map.setView(userPos, 14);
-        return note("لا توجد صيدلية مفتوحة حالياً.");
-      }
-      nearestId = best.p.id;
-      // نُظهر كل الصيدليات حتى لا يخفيها فلتر أو بحث سابق
-      filter = "all";
-      $("#q").value = "";
-      document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c.dataset.f === "all"));
-      render();
-
-      const m = markers[best.p.id];
-      if (m) {
-        map.fitBounds(L.latLngBounds([userPos, m.getLatLng()]), { padding: [60, 60], maxZoom: 17 });
-        m.openPopup();
-      }
-      $("#list").scrollTo({ top: 0, behavior: "smooth" });
-      $("#map").scrollIntoView({ behavior: "smooth", block: "center" });
-      note(`أقرب صيدلية مفتوحة: ${best.p.name} (على بعد ${formatDistance(best.d)})`);
-    },
-    (err) => {
-      btn.disabled = false;
-      btn.textContent = label;
-      note(
-        err.code === 1
-          ? "لم تسمح بالوصول إلى موقعك. فعّل إذن الموقع للمتصفح ثم أعد المحاولة."
-          : "تعذّر تحديد موقعك. تأكد من تشغيل GPS وحاول مرة أخرى."
-      );
-    },
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
-  );
-});
-
-document.addEventListener("click", (e) => {
-  const chip = e.target.closest(".chip");
-  if (chip) {
-    document.querySelectorAll(".chip").forEach((c) => c.classList.remove("on"));
-    chip.classList.add("on");
-    filter = chip.dataset.f;
-    render();
-    return;
-  }
-  const show = e.target.closest("[data-show]");
-  if (show) {
-    const m = markers[show.dataset.show];
-    if (m) {
-      map.flyTo(m.getLatLng(), 17);
-      m.openPopup();
-      $("#map").scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  }
-});
-$("#q").addEventListener("input", render);
-
-(async function init() {
-  try {
-    all = await load();
-  } catch (err) {
-    console.error(err);
-    $("#list").innerHTML = `<div class="empty">تعذّر تحميل البيانات. تحقق من إعدادات Firebase وقواعد الأمان.</div>`;
-    return;
-  }
-  render();
-  setInterval(render, 60000); // تحديث الحالة كل دقيقة
-})();

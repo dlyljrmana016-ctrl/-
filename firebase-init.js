@@ -1,11 +1,11 @@
 // Firebase setup: Daleel Germana Web
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc,
-  deleteDoc, query, where, orderBy, onSnapshot, serverTimestamp, writeBatch
+  deleteDoc, query, where, orderBy, onSnapshot, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -24,41 +24,16 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 
 export {
-  onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut,
+  onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut,
   collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc,
-  query, where, orderBy, onSnapshot, serverTimestamp, writeBatch
+  query, where, orderBy, onSnapshot, serverTimestamp
 };
 
 export const CENTER = { lat: 33.486, lng: 36.348, zoom: 14 };
 export const NEIGHBORHOODS = [
-  "البلدة القديمة (الضيعة)", "حي الروضة", "حي القريات", "حي الوحدة", "حي التربة",
-  "حي النهضة", "حي الجناين (البساتين، جناين الورد، جناين البيدر)",
-  "منطقة كشكول", "منطقة النسيم", "منطقة دف الصخر", "منطقة الدخانية",
-  "منطقة الحمصي", "منطقة المعمل (معمل الكبريت / معمل الزجاج)",
-  "منطقة المزارع (مزارع المليحة، مزارع كفر بطنا)", "أحياء أخرى"
+  "البلد", "ساحة السيوف", "الكورنيش", "الروضة", "المساكن",
+  "الحمصي", "الجمعيات", "أحياء أخرى"
 ];
-export const SQUARES = ["ساحة السيوف", "ساحة الكرامة", "ساحة الخضر", "ساحة البيدر", "ساحة النجمة"];
-export const STREETS = [
-  "شارع الفارس", "شارع الروضة", "شارع البلدية", "شارع القريات", "شارع الحمصي",
-  "شارع الجناين", "شارع الوحدة", "شارع النهضة", "شارع الخضر", "شارع التربة",
-  "شارع كشكول الرئيسي", "شارع النسيم", "شارع الكورنيش (كورنيش جرمانا)",
-  "شارع الفرن الآلي", "شارع البيدر", "شارع جمعية الوفاء / الجمعيات"
-];
-
-export function fillOptions(select, items, placeholder) {
-  select.replaceChildren();
-  if (placeholder !== undefined) {
-    const o = document.createElement("option"); o.value = ""; o.textContent = placeholder; select.append(o);
-  }
-  for (const n of items) { const o = document.createElement("option"); o.value = n; o.textContent = n; select.append(o); }
-}
-
-// Keeps old saved values (e.g. an old neighborhood name) selectable when editing.
-export function ensureOption(select, value) {
-  if (value && ![...select.options].some(o => o.value === value)) {
-    const o = document.createElement("option"); o.value = value; o.textContent = value; select.append(o);
-  }
-}
 
 export function damascusDateKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -97,17 +72,4 @@ export function haversineKm(a, b) {
   const x = Math.sin(dLat / 2) ** 2 +
     Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 6371 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
-}
-
-export const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-
-export async function resetPassword(email) {
-  // Sends Firebase's built-in reset email; returns an Arabic message for the UI.
-  if (!email) return { ok: false, text: "اكتب بريدك الإلكتروني أولاً ثم اضغط «نسيت كلمة المرور»." };
-  try {
-    await sendPasswordResetEmail(auth, email);
-    return { ok: true, text: "إذا كان البريد مسجلاً، أرسلنا رابط إعادة تعيين كلمة المرور." };
-  } catch (e) {
-    return { ok: false, text: "تعذر إرسال رابط إعادة التعيين. تحقق من البريد وحاول لاحقاً." };
-  }
 }
