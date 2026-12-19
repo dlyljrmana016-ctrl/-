@@ -1,0 +1,123 @@
+:root {
+  --g: #0f9d58; --g2: #0b7a44; --red: #d93025; --blue: #1a73e8;
+  --bg: #f3f7f5; --tx: #1c2b26; --mut: #66766f; --card: #fff; --bd: #e0e8e4;
+  --r: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  background: var(--bg); color: var(--tx); line-height: 1.55;
+}
+a { color: var(--g2); }
+button, input, select { font: inherit; }
+
+/* ---------- الهيدر ---------- */
+.top {
+  background: linear-gradient(135deg, var(--g), var(--g2)); color: #fff;
+  padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.top h1 { margin: 0; font-size: 1.25rem; }
+.top h1 small { display: block; font-weight: 400; font-size: .8rem; opacity: .9; }
+.top nav a {
+  color: #fff; text-decoration: none; background: rgba(255,255,255,.18);
+  padding: 7px 14px; border-radius: 99px; font-size: .9rem; margin-inline-start: 6px;
+}
+.top nav a:hover { background: rgba(255,255,255,.3); }
+
+/* ---------- الفلاتر ---------- */
+.bar { max-width: 1200px; margin: 14px auto 0; padding: 0 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.chip {
+  border: 1.5px solid var(--bd); background: var(--card); color: var(--tx);
+  padding: 8px 14px; border-radius: 99px; cursor: pointer; font-size: .92rem;
+}
+.chip.on { background: var(--g); border-color: var(--g); color: #fff; }
+.chip b { font-weight: 700; margin-inline-start: 4px; }
+.search { flex: 1; min-width: 160px; border: 1.5px solid var(--bd); border-radius: 99px; padding: 8px 14px; background: #fff; }
+
+/* ---------- التخطيط الرئيسي ---------- */
+.wrap { max-width: 1200px; margin: 14px auto 30px; padding: 0 14px; display: grid; grid-template-columns: 1fr 420px; gap: 14px; }
+#map { height: 640px; border-radius: var(--r); border: 1px solid var(--bd); z-index: 0; }
+.list { display: flex; flex-direction: column; gap: 10px; max-height: 640px; overflow: auto; padding-inline-end: 2px; }
+@media (max-width: 860px) {
+  .wrap { grid-template-columns: 1fr; }
+  #map { height: 340px; }
+  .list { max-height: none; }
+}
+
+/* ---------- بطاقة الصيدلية ---------- */
+.card { background: var(--card); border: 1px solid var(--bd); border-radius: var(--r); padding: 14px; border-inline-start: 5px solid var(--bd); }
+.card.open { border-inline-start-color: var(--g); }
+.card.closed { border-inline-start-color: var(--red); }
+.card.duty { border-inline-start-color: var(--blue); }
+.card h3 { margin: 0 0 4px; font-size: 1.05rem; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.badge { font-size: .78rem; padding: 3px 10px; border-radius: 99px; color: #fff; white-space: nowrap; }
+.badge.open { background: var(--g); } .badge.closed { background: var(--red); } .badge.duty { background: var(--blue); }
+.muted { color: var(--mut); font-size: .88rem; margin: 2px 0; }
+.actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.btn {
+  border: 0; background: var(--g); color: #fff; padding: 9px 16px; border-radius: 10px; cursor: pointer;
+  text-decoration: none; font-size: .9rem; display: inline-block;
+}
+.btn:hover { background: var(--g2); }
+.btn.ghost { background: #eaf4ef; color: var(--g2); }
+.btn.red { background: var(--red); }
+.btn.blue { background: var(--blue); }
+.btn.sm { padding: 6px 12px; font-size: .82rem; }
+.empty { text-align: center; color: var(--mut); padding: 30px 10px; background: #fff; border-radius: var(--r); border: 1px dashed var(--bd); }
+.notice { background: #fff8e1; border: 1px solid #ffe082; color: #6d5600; padding: 10px 14px; border-radius: 10px; margin: 12px 14px; max-width: 1200px; }
+.notice.center { margin-inline: auto; }
+
+/* ---------- دبوس الخريطة ---------- */
+.pin span {
+  display: block; width: 26px; height: 26px; border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.4);
+}
+
+/* ---------- لوحات الصيدلية والأدمن ---------- */
+.panel { max-width: 920px; margin: 16px auto 40px; padding: 0 14px; }
+.box { background: var(--card); border: 1px solid var(--bd); border-radius: var(--r); padding: 18px; margin-bottom: 14px; }
+.box h2 { margin: 0 0 12px; font-size: 1.1rem; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.field label { font-size: .88rem; color: var(--mut); }
+.field input, .field select {
+  border: 1.5px solid var(--bd); border-radius: 10px; padding: 10px 12px; background: #fff; width: 100%;
+}
+.field input:focus { outline: 2px solid var(--g); border-color: transparent; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 560px) { .row2 { grid-template-columns: 1fr; } }
+.tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.msg { padding: 10px 14px; border-radius: 10px; margin: 10px 0; font-size: .92rem; }
+.msg.err { background: #fdecea; color: #8a1c14; }
+.msg.ok { background: #e6f4ea; color: #0b5d30; }
+.msg.warn { background: #fff8e1; color: #6d5600; }
+.hours { width: 100%; border-collapse: collapse; }
+.hours td { padding: 6px 4px; border-bottom: 1px solid var(--bd); }
+.hours input[type=time] { border: 1.5px solid var(--bd); border-radius: 8px; padding: 6px; }
+#pmap { height: 320px; border-radius: 12px; border: 1px solid var(--bd); z-index: 0; }
+.switch { display: flex; align-items: center; gap: 8px; }
+.hidden { display: none !important; }
+.admin-item { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--bd); flex-wrap: wrap; }
+.admin-item:last-child { border-bottom: 0; }
+footer { text-align: center; color: var(--mut); font-size: .8rem; padding: 18px; }
+
+/* ---------- أقرب صيدلية / واتساب ---------- */
+.btn.near { background: var(--blue); font-size: 1rem; padding: 11px 20px; width: 100%; max-width: 420px; }
+.btn.near:hover { background: #1558b8; }
+.btn.near:disabled { opacity: .7; cursor: wait; }
+.btn.wa { background: #25d366; color: #fff; }
+.btn.wa:hover { background: #1da851; }
+.card.hl { box-shadow: 0 0 0 3px rgba(26,115,232,.4); }
+.tag-near { background: #e8f0fe; color: var(--blue); font-size: .75rem; padding: 2px 9px; border-radius: 99px; margin-inline-start: 6px; }
+.user-dot { border-radius: 50%; }
+
+/* ---------- أزرار حالة الصيدلية ---------- */
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.mode {
+  border: 2px solid var(--bd); background: #fff; color: var(--tx); border-radius: 14px;
+  padding: 16px 6px; font-size: 1.05rem; font-weight: 700; line-height: 1.8; cursor: pointer;
+}
+.mode:active { transform: scale(.97); }
+.mode.open.on { background: var(--g); border-color: var(--g); color: #fff; }
+.mode.closed.on { background: var(--red); border-color: var(--red); color: #fff; }
+.mode.duty.on { background: var(--blue); border-color: var(--blue); color: #fff; }

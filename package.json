@@ -1,0 +1,8 @@
+{
+  "name": "jarmana-pharmacies",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/status.test.mjs"
+  }
+}

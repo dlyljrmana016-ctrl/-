@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة الصيدلية - دليل صيدليات جرمانا</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>💊 لوحة الصيدلية <small>دليل صيدليات جرمانا</small></h1>
+    <nav><a href="index.html">الصفحة الرئيسية</a></nav>
+  </header>
+
+  <div class="panel">
+    <div id="demoNotice" class="msg warn hidden">
+      الدخول غير متاح بالوضع التجريبي. أضف إعدادات Firebase في <code>js/firebase-config.js</code> أولاً.
+    </div>
+
+    <!-- تسجيل الدخول / إنشاء حساب -->
+    <section id="authBox" class="box">
+      <div class="tabs">
+        <button class="chip on" data-tab="login">تسجيل الدخول</button>
+        <button class="chip" data-tab="register">حساب جديد</button>
+      </div>
+      <form id="authForm">
+        <div id="regFields" class="hidden">
+          <div class="field"><label>اسم الصيدلية</label><input id="rName" placeholder="مثال: صيدلية الشفاء"></div>
+          <div class="field"><label>رقم الهاتف</label><input id="rPhone" type="tel" placeholder="011xxxxxxx" dir="ltr"></div>
+        </div>
+        <div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" required dir="ltr"></div>
+        <div class="field"><label>كلمة المرور</label><input id="pass" type="password" required minlength="6" dir="ltr"></div>
+        <button class="btn" id="authBtn" type="submit">دخول</button>
+        <div id="authMsg"></div>
+      </form>
+    </section>
+
+    <!-- لوحة التحكم -->
+    <section id="dash" class="hidden">
+      <div class="box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <div>
+          <b id="dName">—</b>
+          <div class="muted" id="dState"></div>
+        </div>
+        <button class="btn ghost" id="logout">تسجيل الخروج</button>
+      </div>
+
+      <div id="pending" class="msg warn hidden">
+        ⏳ حسابك بانتظار موافقة الإدارة. يمكنك تعبئة بياناتك الآن، وستظهر صيدليتك للزوار بعد الموافقة.
+      </div>
+
+      <div class="box">
+        <h2>حالة الصيدلية الآن</h2>
+        <div class="modes">
+          <button type="button" class="mode open" data-mode="open">🟢<br>مفتوحة</button>
+          <button type="button" class="mode closed" data-mode="closed">🔴<br>مغلقة</button>
+          <button type="button" class="mode duty" data-mode="duty">🔵<br>مناوبة</button>
+        </div>
+
+        <div id="dutyBox" class="hidden">
+          <div class="field">
+            <label>ليلة المناوبة</label>
+            <input id="dutyNight" type="date">
+          </div>
+          <p class="muted">المناوبة كل ليلة <b>من 9 مساءً حتى 1 ليلاً</b> فقط، وتنتهي تلقائياً. خارج هذا الوقت تظهر صيدليتك حسب ساعات الدوام العادية.</p>
+        </div>
+
+        <p class="muted" id="modeHint"></p>
+        <p style="margin:8px 0">كما يراها الزوار الآن: <span id="liveStatus"></span></p>
+        <button type="button" class="btn ghost sm" id="autoMode">↩️ رجوع للتلقائي (حسب ساعات الدوام)</button>
+        <div id="modeMsg"></div>
+      </div>
+
+      <form id="dataForm">
+        <div class="box">
+          <h2>معلومات الصيدلية</h2>
+          <div class="row2">
+            <div class="field"><label>الاسم</label><input id="fName" required></div>
+            <div class="field"><label>الهاتف</label><input id="fPhone" type="tel" dir="ltr"></div>
+          </div>
+          <div class="field">
+            <label>رقم واتساب (اختياري)</label>
+            <input id="fWa" type="tel" dir="ltr" placeholder="0991234567">
+            <span class="muted">اكتبه بالصيغة المحلية أو الدولية، ونحوّله تلقائياً. اتركه فارغاً لإخفاء زر واتساب.</span>
+          </div>
+          <div class="field"><label>العنوان (وصف نصي)</label><input id="fAddr" placeholder="مثال: بجانب دوار ... - جرمانا"></div>
+        </div>
+
+        <div class="box">
+          <h2>الموقع على الخريطة</h2>
+          <p class="muted">اضغط على الخريطة أو اسحب الدبوس لتحديد موقع صيدليتك بدقة.</p>
+          <div id="pmap"></div>
+          <p class="muted" id="coords" dir="ltr"></p>
+        </div>
+
+        <div class="box">
+          <h2>ساعات الدوام (للوضع التلقائي)</h2>
+          <table class="hours" id="hoursTable"></table>
+          <button type="button" class="btn ghost sm" id="copyHours" style="margin-top:10px">نسخ دوام اليوم الأول لكل الأيام</button>
+        </div>
+
+        <button class="btn" type="submit" style="width:100%;padding:13px">💾 حفظ التعديلات</button>
+        <div id="saveMsg"></div>
+      </form>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module" src="js/pharmacy.js"></script>
+</body>
+</html>

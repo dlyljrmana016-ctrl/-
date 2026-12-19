@@ -2,109 +2,45 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#087e75">
-  <meta name="description" content="دليل صيدليات جرمانا: اعثر على الصيدليات القريبة وتعرّف على صيدليات المناوبة المؤكدة اليوم.">
-  <title>دليل صيدليات جرمانا | الأقرب إليك ومناوبة اليوم</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="visitor.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>دليل صيدليات جرمانا</title>
+  <meta name="description" content="دليل الصيدليات المفتوحة والمغلقة والمناوبة في مدينة جرمانا">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="index.html" aria-label="دليل صيدليات جرمانا - الرئيسية">
-        <img class="brand-logo-image" src="logo-daleel-germana.png" alt="شعار دليل صيدليات جرمانا">
-        <span class="brand-copy"><strong>دليل صيدليات جرمانا</strong><small>دليلك للصيدليات والمناوبات</small></span>
-      </a>
-      <nav class="main-nav" aria-label="القائمة الرئيسية">
-        <a class="nav-link active" href="#pharmacies">الصيدليات</a>
-        <a class="nav-link" href="#duty">مناوبة اليوم</a>
-        <a class="nav-link nav-register" href="pharmacy-register.html">تسجيل صيدلية</a>
-        <a class="nav-login" href="pharmacist.html">دخول الصيدلية <span aria-hidden="true">←</span></a>
-      </nav>
-    </div>
+  <header class="top">
+    <h1>💊 دليل صيدليات جرمانا <small>المفتوحة • المغلقة • المناوبة</small></h1>
+    <nav>
+      <a href="pharmacy.html">دخول الصيدليات</a>
+    </nav>
   </header>
 
-  <main>
-    <section class="welcome-section">
-      <div class="container welcome-grid">
-        <div class="welcome-copy">
-          <span class="eyebrow"><span class="pulse-dot"></span> دليلك المحلي في جرمانا</span>
-          <h1>الصيدلية الأقرب<br><span>إلك صارت أسهل تلاقيها</span></h1>
-          <p>اعرف الصيدليات القريبة منك، وشوف مين أكد مناوبته اليوم، مع العنوان ورقم الاتصال والموقع.</p>
-          <div class="welcome-actions">
-            <a class="primary-action" href="#pharmacies"><span aria-hidden="true">⌖</span> اعثر على صيدلية قريبة</a>
-            <a class="text-action" href="#duty">عرض مناوبة اليوم <span aria-hidden="true">←</span></a>
-          </div>
-          <div class="visitor-note"><span class="visitor-check">✓</span><span><strong>الدليل متاح للجميع</strong><small>تصفح كزائر، بدون إنشاء حساب</small></span></div>
-        </div>
-        <div class="welcome-visual" aria-hidden="true">
-          <div class="visual-orbit orbit-one"></div><div class="visual-orbit orbit-two"></div>
-          <div class="medical-cross"><span></span><i></i></div>
-          <div class="floating-card floating-card-top"><span class="mini-icon pin-icon">⌖</span><span><b>صيدليات قريبة</b><small>اعثر عليها بسهولة</small></span></div>
-          <div class="floating-card floating-card-bottom"><span class="mini-icon clock-icon">◷</span><span><b>مناوبة اليوم</b><small>تأكيد مباشر من الصيدلية</small></span><span class="tiny-live"></span></div>
-          <div class="visual-caption">جرمانا · ريف دمشق</div>
-        </div>
-      </div>
-    </section>
+  <div id="demoNotice" class="notice center hidden">
+    أنت تشاهد <b>بيانات تجريبية</b>. أضف إعدادات Firebase في <code>js/firebase-config.js</code> لعرض الصيدليات الحقيقية.
+  </div>
 
-    <div class="container content-container">
-      <div id="message" class="notice hidden" role="status" aria-live="polite"></div>
+  <div class="bar">
+    <button class="btn near" id="nearBtn">📍 أقرب صيدلية مفتوحة</button>
+  </div>
+  <div id="geoMsg" class="notice center hidden"></div>
 
-      <section class="section-block duty-section" id="duty">
-        <div class="section-heading">
-          <div><span class="section-kicker">خدمة اليوم</span><h2>صيدليات المناوبة</h2><p>الصيدليات التي أكدت مناوبتها لهذا التاريخ فقط.</p></div>
-          <span class="section-symbol duty-symbol" aria-hidden="true">◷</span>
-        </div>
-        <div class="filter-bar duty-filter">
-          <div class="field date-field"><label for="dutyDate">تاريخ المناوبة</label><input id="dutyDate" type="date"></div>
-          <div class="field"><label for="dutyArea">اختر الحي</label><select id="dutyArea"><option value="">كل أحياء جرمانا</option></select></div>
-        </div>
-        <div class="duty-explainer"><span aria-hidden="true">ⓘ</span> عدم تأكيد الصيدلية للمناوبة يعني أنها لن تظهر ضمن هذه القائمة.</div>
-        <div id="dutyResults" class="pharmacy-list list"><div class="loading-state">جارٍ تحميل المناوبات…</div></div>
-      </section>
+  <div class="bar">
+    <button class="chip on" data-f="all">الكل <b id="c-all">0</b></button>
+    <button class="chip" data-f="open">🟢 مفتوحة الآن <b id="c-open">0</b></button>
+    <button class="chip" data-f="duty">🔵 مناوبة <b id="c-duty">0</b></button>
+    <button class="chip" data-f="closed">🔴 مغلقة <b id="c-closed">0</b></button>
+    <input id="q" class="search" type="search" placeholder="ابحث باسم الصيدلية أو العنوان...">
+  </div>
 
-      <section class="section-block pharmacies-section" id="pharmacies">
-        <div class="section-heading pharmacies-heading">
-          <div><span class="section-kicker">قريب منك</span><h2>الصيدليات في جرمانا</h2><p>اسم الصيدلية أو الحي… والباقي علينا.</p></div>
-          <span class="section-symbol pharmacy-symbol" aria-hidden="true">✚</span>
-        </div>
-        <div class="search-panel">
-          <div class="search-main">
-            <label class="search-label" for="search">ابحث عن صيدلية</label>
-            <div class="search-input-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="اكتب اسم الصيدلية أو العنوان…" autocomplete="off"></div>
-          </div>
-          <div class="field area-field"><label for="area">الحي</label><select id="area"><option value="">كل الأحياء</option></select></div>
-          <button id="locate" class="location-button" type="button"><span aria-hidden="true">⌖</span> استخدم موقعي</button><label class="field" style="flex-direction:row;align-items:center;gap:8px;white-space:nowrap"><input id="openNow" type="checkbox" style="width:18px;min-height:18px"> مفتوحة الآن فقط</label>
-        </div>
-        <div class="results-layout">
-          <div class="results-column">
-            <div class="results-topline"><h3>النتائج</h3><span id="locationInfo" class="location-info">فعّل موقعك لترتيب الأقرب إليك</span></div>
-            <div id="pharmacyResults" class="pharmacy-list list"><div class="loading-state">جارٍ تحميل الصيدليات…</div></div>
-          </div>
-          <aside class="map-panel">
-            <div class="map-heading"><div><h3>خريطة جرمانا</h3><p>مواقع الصيدليات المسجلة</p></div><span class="map-pin" aria-hidden="true">⌖</span></div>
-            <div id="map" class="map" aria-label="خريطة مواقع الصيدليات في جرمانا"></div>
-            <p class="map-footnote"><span>●</span> اضغط على العلامة لمعرفة اسم الصيدلية</p>
-          </aside>
-        </div>
-      </section>
-
-      <section class="pharmacy-join">
-        <div class="join-icon" aria-hidden="true">✚</div>
-        <div><h2>عندك صيدلية بجرمانا؟</h2><p>سجّل صيدليتك بالدليل، وبعد مراجعة الإدارة وتفعيل الحساب بتقدر تدير بياناتك ومناوباتك.</p></div>
-        <a href="pharmacy-register.html" class="join-button">سجّل صيدليتك <span aria-hidden="true">←</span></a>
-      </section>
-    </div>
+  <main class="wrap">
+    <div id="map"></div>
+    <div id="list" class="list"></div>
   </main>
 
-  <footer class="site-footer"><div class="container footer-inner"><a class="footer-brand" href="index.html"><img src="logo-daleel-germana.png" alt=""/> دليل صيدليات جرمانا</a><p>دليل معلوماتي مستقل لصيدليات جرمانا. يُفضّل الاتصال بالصيدلية للتأكد من توفر الخدمة قبل التوجه إليها.</p><span>© دليل صيدليات جرمانا</span></div></footer>
+  <footer>خرائط © مساهمو OpenStreetMap • الحالة تُحدَّث تلقائياً كل دقيقة</footer>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script type="module" src="index.js"></script>
+  <script type="module" src="js/index.js"></script>
 </body>
 </html>
