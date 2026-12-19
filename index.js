@@ -1,27 +1,56 @@
 import { db, collection, query, where, onSnapshot } from "./firebase-init.js";
 import {
-  $, el, say, mountChrome, fillNeighborhoods, makeMap, clock, getStatus, hoursText,
-  haversineKm, inBounds, directionsUrl, telUrl, waUrl, share, pharmacyShareText, offLabel
+  $, el, say, mountChrome, fillNeighborhoods, makeMap, clock, getStatus, hoursText, offLabel,
+  haversineKm, inBounds, directionsUrl, telUrl, waUrl, share, pharmacyShareText, CENTER
 } from "./shared.js";
 
 mountChrome("home");
 fillNeighborhoods($("area"), "كل الأحياء");
-fillNeighborhoods($("dutyArea"), "كل الأحياء");
 $("dutyDate").value = clock().night;
 
-let pharmacies = [], userPos = null, filter = "all", dutyList = [];
+const MODES = ["nearby", "open", "duty", "all"];
+let pharmacies = [], shown = [], userPos = null, mode = "nearby", selectedId = null, firstLoad = true;
 const map = makeMap("map");
 const layer = map && L.layerGroup().addTo(map);
+const userLayer = map && L.layerGroup().addTo(map);
 const markers = new Map();
 const dist = p => userPos ? haversineKm(userPos, p) : null;
-const byDistance = (a, b) => userPos ? dist(a) - dist(b) : a.name.localeCompare(b.name, "ar");
+
+/* ---------- البيانات المعروضة ---------- */
+function visible() {
+  const q = $("search").value.trim().toLowerCase(), area = $("area").value, date = $("dutyDate").value;
+  return pharmacies
+    .filter(p => (!area || p.neighborhood === area) &&
+      (!q || [p.name, p.address, p.neighborhood, ...(p.medicines || [])].join(" ").toLowerCase().includes(q)))
+    .filter(p => mode === "open" ? getStatus(p).open : mode === "duty" ? p.dutyNights?.includes(date) : true)
+    .sort((a, b) => userPos ? dist(a) - dist(b) : a.name.localeCompare(b.name, "ar"));
+}
+
+const EMPTY = { open: "لا توجد صيدليات مفتوحة الآن. جرّب «مناوبة الليلة».", duty: "لا توجد صيدليات مناوبة مسجلة لهذه الليلة بعد." };
+
+function render({ fit = true } = {}) {
+  shown = visible();
+  $("count-open").textContent = pharmacies.filter(p => getStatus(p).open).length;
+  $("count-duty").textContent = pharmacies.filter(p => getStatus(p).duty).length;
+  $("count-all").textContent = pharmacies.length;
+  $("sub-nearby").textContent = userPos ? "✓ مرتبة حسب القرب" : "اضغط لتحديد موقعك";
+  $("resultCount").textContent = `${shown.length} صيدلية`;
+  $("sortInfo").textContent = userPos ? "· مرتبة حسب القرب منك" : "· مرتبة أبجدياً";
+  $("locPrompt").classList.toggle("hidden", !(mode === "nearby" && !userPos));
+  $("pharmacyResults").replaceChildren(...(shown.length ? shown.map(card)
+    : [el("p", { class: "empty", text: EMPTY[mode] || "لا توجد نتائج مطابقة." })]));
+  if (map) drawMap(fit);
+}
 
 function card(p) {
   const st = getStatus(p), d = dist(p), hrs = hoursText(p), off = offLabel(p);
   const q = $("search").value.trim().toLowerCase();
   const meds = q ? (p.medicines || []).filter(m => m.toLowerCase().includes(q)) : [];
-  const wa = waUrl(p, meds[0] ? `مرحبا ، هل يتوفر عندكم ${meds[0]}؟` : undefined);
-  return el("article", { class: "pharmacy" + (st.open ? " is-open" : "") },
+  const wa = waUrl(p, meds[0] ? `السلام عليكم، هل يتوفر عندكم ${meds[0]}؟` : undefined);
+  return el("article", {
+    class: "pharmacy" + (st.open ? " is-open" : "") + (p.id === selectedId ? " selected" : ""), "data-id": p.id,
+    onclick: e => { if (!e.target.closest("a,button")) select(p.id, { fly: true }); }
+  },
     el("div", { class: "pharmacy-head" },
       el("h3", { text: p.name }),
       el("span", { class: `status ${st.cls}`, text: st.label })),
@@ -31,87 +60,122 @@ function card(p) {
       hrs && el("span", { text: `الدوام: ${hrs}` }),
       off && el("span", { text: `العطلة: ${off}` })),
     meds.length > 0 && el("div", { class: "meds", text: `💊 يتوفر لدينا: ${meds.join("، ")}` }),
-    st.duty && el("span", { class: "status duty", text: "مناوبة الليلة · 9 م – 1 ص" }),
+    (st.duty || mode === "duty") && el("span", { class: "status duty", text: "مناوبة · 9 م – 1 ص" }),
     el("div", { class: "actions" },
       p.phone && el("a", { class: "btn primary", href: telUrl(p), text: "اتصال" }),
       wa && el("a", { class: "btn wa", href: wa, target: "_blank", rel: "noopener", text: "واتساب" }),
       el("a", { class: "btn soft", href: directionsUrl(p), target: "_blank", rel: "noopener", text: "الاتجاهات" }),
       el("button", { class: "btn ghost", type: "button", text: "مشاركة", onclick: () => share(p.name, pharmacyShareText(p)) }),
-      map && el("button", { class: "btn ghost", type: "button", onclick: () => focusOnMap(p), text: "على الخريطة" })));
+      map && el("button", { class: "btn ghost", type: "button", text: "على الخريطة", onclick: () => { setView("map"); select(p.id, { fly: true }); } })));
 }
 
-const fill = (id, items, emptyText) =>
-  $(id).replaceChildren(...(items.length ? items.map(card) : [el("p", { class: "empty", text: emptyText })]));
-
-function render() {
-  const q = $("search").value.trim().toLowerCase(), area = $("area").value;
-  const matches = p => (!area || p.neighborhood === area) &&
-    (!q || [p.name, p.address, p.neighborhood, ...(p.medicines || [])].join(" ").toLowerCase().includes(q));
-  const sorted = [...pharmacies].sort(byDistance);
-  const list = sorted.filter(matches).filter(p => filter === "all" || getStatus(p)[filter]);
-
-  $("statTotal").textContent = pharmacies.length;
-  $("statOpen").textContent = pharmacies.filter(p => getStatus(p).open).length;
-  $("statDuty").textContent = pharmacies.filter(p => getStatus(p).duty).length;
-  $("countInfo").textContent = `${list.length} نتيجة` + (userPos ? " · مرتبة حسب القرب منك" : "");
-  fill("pharmacyResults", list, "لا توجد نتائج مطابقة.");
-
-  const date = $("dutyDate").value, dArea = $("dutyArea").value;
-  dutyList = sorted.filter(p => p.dutyNights?.includes(date) && (!dArea || p.neighborhood === dArea));
-  fill("dutyResults", dutyList, "لا توجد صيدليات مناوبة مسجلة لهذه الليلة حتى الآن.");
-
-  $("nearby").classList.toggle("hidden", !userPos);
-  if (userPos) fill("nearbyResults", sorted.filter(p => getStatus(p).open).slice(0, 3),
-    "لا توجد صيدليات مفتوحة الآن. جرّب مناوبة الليلة.");
-
-  if (layer) drawMarkers();
-}
-
-function drawMarkers() {
-  layer.clearLayers(); markers.clear();
-  for (const p of pharmacies) {
-    const icon = L.divIcon({ className: "", iconSize: [18, 18], iconAnchor: [9, 18],
-      html: `<span class="pin${getStatus(p).open ? " on" : ""}"></span>` });
-    const popup = el("div", {}, el("b", { text: p.name }), el("br"), el("span", { text: p.neighborhood || "" }));
-    markers.set(p.id, L.marker([p.lat, p.lng], { icon }).addTo(layer).bindPopup(popup));
-  }
-}
-
-function focusOnMap(p) {
-  map.setView([p.lat, p.lng], 17);
-  markers.get(p.id)?.openPopup();
-  $("map").scrollIntoView({ behavior: "smooth", block: "center" });
-}
-
-function locate() {
-  if (!navigator.geolocation) return say("المتصفح لا يدعم تحديد الموقع.", "error");
-  navigator.geolocation.getCurrentPosition(pos => {
-    userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-    const inside = inBounds(userPos.lat, userPos.lng);
-    $("locationInfo").textContent = inside ? "حسب موقعك الحالي" : "يبدو أنك خارج جرمانا؛ المسافات تقريبية بخط مستقيم.";
-    if (map && inside) map.setView([userPos.lat, userPos.lng], 15);
-    render();
-    $("nearby").scrollIntoView({ behavior: "smooth" });
-  }, () => say("لم يُسمح بتحديد الموقع. يمكنك التصفح حسب الحي.", "warn"),
-  { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
-}
-
-for (const id of ["search"]) $(id).oninput = render;
-for (const id of ["area", "dutyArea", "dutyDate"]) $(id).onchange = render;
-$("locate").onclick = $("locate2").onclick = locate;
-$("shareDuty").onclick = () => dutyList.length
-  ? share("مناوبة الليلة في جرمانا", `🌙 صيدليات المناوبة (9 م – 1 ص) في جرمانا:\n\n${dutyList.map(pharmacyShareText).join("\n\n")}`)
-  : say("لا توجد صيدليات مناوبة لمشاركتها.", "warn");
-document.querySelectorAll(".chip").forEach(c => c.onclick = () => {
-  filter = c.dataset.filter;
-  document.querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === c));
-  render();
+/* ---------- الخريطة والتحديد المتبادل ---------- */
+const iconFor = (p, sel) => L.divIcon({
+  className: "", iconSize: sel ? [26, 26] : [18, 18], iconAnchor: sel ? [13, 26] : [9, 18],
+  html: `<span class="pin${getStatus(p).open ? " on" : ""}${sel ? " sel" : ""}"></span>`
 });
 
-onSnapshot(query(collection(db, "pharmacies"), where("active", "==", true)), snap => {
-  pharmacies = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-    .filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+function popup(p) {
+  const st = getStatus(p);
+  return el("div", {}, el("b", { text: p.name }), el("br"),
+    el("span", { class: `status ${st.cls}`, text: st.label }), el("br"),
+    p.phone && el("a", { href: telUrl(p), text: "📞 اتصال" }));
+}
+
+function drawMap(fit) {
+  layer.clearLayers(); userLayer.clearLayers(); markers.clear();
+  for (const p of shown) {
+    const m = L.marker([p.lat, p.lng], { icon: iconFor(p, p.id === selectedId) }).addTo(layer).bindPopup(() => popup(p));
+    m.on("click", () => select(p.id, { scroll: true }));
+    markers.set(p.id, m);
+  }
+  if (userPos) L.circleMarker([userPos.lat, userPos.lng], { radius: 8, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 })
+    .addTo(userLayer).bindTooltip("موقعك");
+  if (fit) fitMap();
+}
+
+function fitMap() {
+  const pool = mode === "nearby" && userPos ? shown.slice(0, 5) : shown;
+  const pts = pool.map(p => [p.lat, p.lng]);
+  if (userPos && inBounds(userPos.lat, userPos.lng)) pts.push([userPos.lat, userPos.lng]);
+  if (!pts.length) map.setView([CENTER.lat, CENTER.lng], CENTER.zoom);
+  else if (pts.length === 1) map.setView(pts[0], 16);
+  else map.fitBounds(pts, { padding: [40, 40], maxZoom: 16 });
+}
+
+/** تحديد صيدلية: يظلل البطاقة والدبوس معاً، ويحرك الخريطة أو القائمة عند الحاجة */
+function select(id, { fly = false, scroll = false } = {}) {
+  const prev = selectedId; selectedId = id;
+  document.querySelectorAll(".pharmacy").forEach(c => c.classList.toggle("selected", c.dataset.id === id));
+  for (const pid of [prev, id]) {
+    const p = shown.find(x => x.id === pid);
+    if (p && markers.has(pid)) markers.get(pid).setIcon(iconFor(p, pid === id));
+  }
+  const p = shown.find(x => x.id === id);
+  if (fly && map && p) { map.flyTo([p.lat, p.lng], 17, { duration: 0.6 }); markers.get(id)?.openPopup(); }
+  if (scroll) document.querySelector(`.pharmacy[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function setView(v) {
+  $("results").dataset.view = v;
+  document.querySelectorAll(".view-toggle button").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+  if (v === "map" && map) setTimeout(() => { map.invalidateSize(); fitMap(); }, 60);
+}
+
+/* ---------- الأوضاع والموقع ---------- */
+function setMode(m, { scroll = false, hash = true } = {}) {
+  mode = m;
+  document.querySelectorAll(".mode-card").forEach(b => {
+    const on = b.dataset.mode === m; b.classList.toggle("on", on); b.setAttribute("aria-selected", on);
+  });
+  $("dutyBar").classList.toggle("hidden", m !== "duty");
+  if (hash) history.replaceState(null, "", `#${m}`);
   render();
+  if (scroll) $("finder").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function locate(silent = false) {
+  if (!navigator.geolocation) return silent || say("المتصفح لا يدعم تحديد الموقع.", "error");
+  const btn = $("locate"); btn.disabled = true; btn.textContent = "جارٍ التحديد…";
+  navigator.geolocation.getCurrentPosition(pos => {
+    userPos = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+    btn.disabled = false; btn.textContent = "⌖ موقعي";
+    if (mode !== "nearby" && !silent) setMode("nearby"); else render();
+    if (!inBounds(userPos.lat, userPos.lng)) say("يبدو أنك خارج جرمانا؛ المسافات تقريبية بخط مستقيم.", "warn");
+  }, () => {
+    btn.disabled = false; btn.textContent = "⌖ موقعي";
+    if (!silent) say("لم يُسمح بتحديد الموقع. يمكنك التصفح حسب الحي أو الاسم.", "warn");
+  }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+}
+
+function fromHash(scroll) {
+  const m = location.hash.slice(1);
+  if (!MODES.includes(m)) return false;
+  setMode(m, { scroll, hash: false });
+  if (m === "nearby" && !userPos && scroll) locate();
+  return true;
+}
+
+document.querySelectorAll(".mode-card").forEach(b => b.onclick = () => {
+  setMode(b.dataset.mode);
+  if (b.dataset.mode === "nearby" && !userPos) locate();
+});
+document.querySelectorAll(".view-toggle button").forEach(b => b.onclick = () => setView(b.dataset.view));
+$("search").oninput = () => render();
+$("area").onchange = $("dutyDate").onchange = () => render();
+$("locate").onclick = $("locate2").onclick = () => locate();
+$("shareDuty").onclick = () => shown.length
+  ? share("مناوبة الليلة في جرمانا", `🌙 صيدليات المناوبة (9 م – 1 ص) في جرمانا:\n\n${shown.map(pharmacyShareText).join("\n\n")}`)
+  : say("لا توجد صيدليات مناوبة لمشاركتها.", "warn");
+addEventListener("hashchange", () => fromHash(true));
+
+/* ---------- التشغيل ---------- */
+if (!fromHash(true)) setMode("nearby", { hash: false });
+navigator.permissions?.query({ name: "geolocation" }).then(r => r.state === "granted" && locate(true)).catch(() => {});
+
+onSnapshot(query(collection(db, "pharmacies"), where("active", "==", true)), snap => {
+  pharmacies = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  render({ fit: firstLoad }); firstLoad = false;
 }, e => { say("تعذر تحميل الصيدليات. تحقق من الاتصال وقواعد Firestore.", "error"); console.error(e); });
 
-setInterval(render, 60000); // تحديث الحالات مع مرور الوقت (إغلاق 9 م، نهاية المناوبة 1 ص)
+setInterval(() => render({ fit: false }), 60000); // تحديث الحالات مع الوقت (9 م، 1 ص)

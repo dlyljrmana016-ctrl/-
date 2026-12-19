@@ -34,7 +34,7 @@ export function say(text, type = "info") {
   const m = $("message");
   if (!m) return;
   m.textContent = text;
-  m.className = `notice ${type}`;
+  m.className = `notice ${type}${m.dataset.toast !== undefined ? " toast" : ""}`;
   clearTimeout(say.timer);
   if (type !== "error") say.timer = setTimeout(() => m.classList.add("hidden"), 6000);
 }
@@ -44,20 +44,96 @@ export function fillNeighborhoods(select, placeholder) {
     ...NEIGHBORHOODS.map(n => el("option", { value: n, text: n })));
 }
 
+/* ---------- تثبيت التطبيق (PWA) ---------- */
+let installEvent = null;
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const refreshInstallButtons = () => document.querySelectorAll(".install-trigger")
+  .forEach(b => b.classList.toggle("hidden", standalone || !(installEvent || isIOS)));
+
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; refreshInstallButtons(); });
+addEventListener("appinstalled", () => { installEvent = null; document.querySelectorAll(".install-trigger").forEach(b => b.classList.add("hidden")); });
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
+async function installApp() {
+  if (installEvent) { installEvent.prompt(); await installEvent.userChoice; installEvent = null; refreshInstallButtons(); }
+  else say("على الآيفون: اضغط زر المشاركة ⎋ في سفاري ثم «إضافة إلى الشاشة الرئيسية».", "info");
+}
+
+const NAV = [
+  ["index.html", "🏠", "الرئيسية", "home"], ["index.html#nearby", "📍", "الصيدليات القريبة"],
+  ["index.html#duty", "🌙", "مناوبة الليلة"], ["about.html", "ℹ️", "من نحن", "about"]
+];
+
+/** الهيدر + القائمة الجانبية + الفوتر (مشترك بين كل الصفحات) */
 export function mountChrome(active) {
-  const nav = [["index.html", "الدليل", "home"], ["pharmacy-register.html", "تسجيل صيدلية", "register"],
-    ["pharmacist.html", "دخول الصيدلية", "pharmacist"], ["about.html", "من نحن", "about"]];
   $("siteHeader").className = "site-header";
   $("siteHeader").innerHTML = `<div class="container header-inner">
+    <button class="icon-btn" id="menuBtn" type="button" aria-label="فتح القائمة" aria-controls="drawer" aria-expanded="false">☰</button>
     <a class="brand" href="index.html"><img src="logo-daleel-germana.png" alt="شعار دليل صيدليات جرمانا">
       <span><strong>دليل صيدليات جرمانا</strong><small>الأقرب إليك ومناوبة الليلة</small></span></a>
-    <nav aria-label="القائمة الرئيسية">${nav.map(([h, t, k]) =>
-      `<a href="${h}"${k === active ? ' class="active"' : ""}>${t}</a>`).join("")}</nav></div>`;
+    <a class="btn soft header-cta" href="pharmacist.html">🔑 دخول الصيدلية</a></div>`;
+
+  document.body.insertAdjacentHTML("beforeend", `<div class="overlay" id="overlay"></div>
+    <aside class="drawer" id="drawer" aria-label="القائمة الجانبية">
+      <div class="drawer-head"><img src="logo-daleel-germana.png" alt=""><strong>دليل صيدليات جرمانا</strong>
+        <button class="icon-btn" id="closeMenu" type="button" aria-label="إغلاق القائمة">✕</button></div>
+      <nav>${NAV.map(([h, i, t, k]) => `<a href="${h}"${k === active ? ' class="active"' : ""}><span>${i}</span>${t}</a>`).join("")}</nav>
+      <div class="drawer-cta" style="margin-bottom:0"><p>ثبّت الدليل كتطبيق على هاتفك للوصول السريع.</p>
+        <button class="btn soft block install-trigger hidden" type="button">📲 تثبيت التطبيق</button></div>
+      <div class="drawer-sep">للصيدليات</div>
+      <nav><a href="pharmacist.html"${active === "pharmacist" ? ' class="active"' : ""}><span>🔑</span>تسجيل الدخول</a></nav>
+      <div class="drawer-cta"><p>صيدليتك في جرمانا؟ انضم مجاناً وأدر دوامك ومناوبتك بنفسك.</p>
+        <a class="btn primary block" href="pharmacy-register.html">➕ إنشاء حساب صيدلية</a></div>
+      <div class="drawer-foot"><span>© FOX H TECHNOLOGY</span><a href="admin.html">الإدارة</a></div>
+    </aside>`);
+  const drawer = $("drawer"); drawer.inert = true;
+  const toggle = open => {
+    document.body.classList.toggle("menu-open", open);
+    drawer.inert = !open; $("menuBtn").setAttribute("aria-expanded", open);
+    if (open) $("closeMenu").focus(); else $("menuBtn").focus({ preventScroll: true });
+  };
+  $("menuBtn").onclick = () => toggle(true);
+  $("overlay").onclick = $("closeMenu").onclick = () => toggle(false);
+  drawer.addEventListener("click", e => { if (e.target.closest("a")) toggle(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") toggle(false); });
+
   $("siteFooter").className = "site-footer";
   $("siteFooter").innerHTML = `<div class="container footer-inner">
     <p>دليل معلوماتي لا يقدم خدمة طبية ولا يغني عن استشارة الصيدلي أو الطبيب. يُفضّل الاتصال بالصيدلية للتأكد من توفر الخدمة قبل التوجه إليها.</p>
     <span class="footer-links"><a href="about.html">من نحن</a><a href="admin.html">لوحة الإدارة</a></span></div>
     <div class="container copyright">© ${new Date().getFullYear()} جميع الحقوق محفوظة لمنصة <strong>FOX H TECHNOLOGY</strong></div>`;
+  initPasswordToggles();
+  document.querySelectorAll(".install-trigger").forEach(b => b.onclick = installApp);
+  refreshInstallButtons();
+}
+
+/** إظهار/إخفاء كلمة المرور: أي زر عليه data-eye بجانب حقل */
+function initPasswordToggles() {
+  document.querySelectorAll("[data-eye]").forEach(b => b.onclick = () => {
+    const input = b.parentElement.querySelector("input"), show = input.type === "password";
+    input.type = show ? "text" : "password"; b.textContent = show ? "🙈" : "👁";
+  });
+}
+
+/** جملة ترحيب متبدلة بتلاشٍ ناعم */
+function rotateText(node, lines, ms = 3400) {
+  let i = 0; node.textContent = lines[0];
+  setInterval(() => {
+    node.classList.add("fade");
+    setTimeout(() => { i = (i + 1) % lines.length; node.textContent = lines[i]; node.classList.remove("fade"); }, 400);
+  }, ms);
+}
+
+/** لوحة الترحيب المتحركة لصفحات الدخول والتسجيل */
+export function mountWelcome(id, title, lines) {
+  const w = $(id); w.className = "welcome";
+  w.innerHTML = `<span class="blob b1"></span><span class="blob b2"></span>
+    <span class="capsule c1"></span><span class="capsule c2"></span><span class="capsule c3"></span>
+    <div class="welcome-logo"><i></i><i></i><img src="logo-daleel-germana.png" alt=""></div>
+    <h2>${title}</h2><p class="rotator"></p>
+    <ul class="perks"><li>✓ ظهور مجاني أمام أهالي جرمانا</li><li>✓ مناوبة بضغطة زر تُغلق تلقائياً</li><li>✓ تحكم كامل بساعاتك وعطلتك</li></ul>`;
+  rotateText(w.querySelector(".rotator"), lines);
 }
 
 /* ---------- الوقت (دمشق) ---------- */
@@ -190,7 +266,7 @@ export function useMyLocation(picker) {
 
 /* ---------- واتساب والمشاركة ---------- */
 /** يرجع رابط واتساب إن كان الرقم موبايل سوري (09…)، وإلا null */
-export function waUrl(p, text = "مرحبا ، أستفسر عن توفر دواء:") {
+export function waUrl(p, text = "السلام عليكم، أستفسر عن توفر دواء:") {
   let n = String(p.phone || "").replace(/\D/g, "");
   if (n.startsWith("00")) n = n.slice(2); else if (n.startsWith("0")) n = "963" + n.slice(1);
   return /^9639\d{8}$/.test(n) ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null;

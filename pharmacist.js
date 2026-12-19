@@ -3,14 +3,17 @@ import {
   doc, getDoc, onSnapshot, updateDoc, serverTimestamp
 } from "./firebase-init.js";
 import {
-  $, el, say, mountChrome, clock, addDays, getStatus, formatDate, toMin, fillWeeklyOff, parseMedicines,
-  cutoffMs, nightEndMs, REMINDER_START, DUTY_END, HOUR
+  $, el, say, mountChrome, mountWelcome, fillWeeklyOff, parseMedicines, clock, addDays, getStatus,
+  formatDate, toMin, hoursText, offLabel, cutoffMs, nightEndMs, REMINDER_START, DUTY_END, HOUR
 } from "./shared.js";
 
 mountChrome("pharmacist");
+mountWelcome("welcome", "أهلاً بك في بوابة الصيدلي",
+  ["افتح وأغلق صيدليتك بضغطة زر", "فعّل مناوبة الليلة بسهولة", "أهالي جرمانا يجدونك الأقرب"]);
 fillWeeklyOff($("weeklyOff"));
-let ref = null, pharmacy = null, unsub = null, dismissedNight = null;
 
+let ref = null, pharmacy = null, unsub = null, dismissedNight = null;
+const notified = new Set();
 const show = (id, on) => $(id).classList.toggle("hidden", !on);
 const save = async patch => {
   try { await updateDoc(ref, { ...patch, updatedAt: serverTimestamp() }); say("تم الحفظ."); }
@@ -43,57 +46,33 @@ onAuthStateChanged(auth, async user => {
   } catch (e) { say(e.message || "تعذر تحميل الحساب.", "error"); await signOut(auth); }
 });
 
-/* ---------- العرض ---------- */
-function paintStatic() {
-  $("pharmacyName").textContent = pharmacy.name;
-  $("pharmacyMeta").textContent = [pharmacy.neighborhood, pharmacy.address].filter(Boolean).join(" · ");
-  $("openTime").value = pharmacy.hours?.open || "";
-  $("closeTime").value = pharmacy.hours?.close || "";
-  $("weeklyOff").value = String(pharmacy.weeklyOff ?? -1);
-  if (document.activeElement !== $("medicines")) $("medicines").value = (pharmacy.medicines || []).join("\n");
-  const c = clock(), nights = Array.from({ length: 7 }, (_, i) => addDays(c.night, i));
-  $("nights").replaceChildren(...nights.map((key, i) => {
-    const on = pharmacy.dutyNights?.includes(key);
-    return el("button", { class: "night" + (on ? " on" : ""), type: "button", "aria-pressed": on,
-      onclick: () => toggleNight(key),
-      text: `${i === 0 ? "الليلة" : formatDate(key)}${on ? " ✓" : ""}` });
-  }));
-  if ("Notification" in window && Notification.permission === "default") show("notifyBtn", true);
+/* ---------- الوضع الحالي: مفتوح / مغلق / مناوب / تلقائي ---------- */
+function currentMode() {
+  const ms = Date.now();
+  if (pharmacy.override === "open" && ms < pharmacy.overrideUntil) return "open";
+  if (pharmacy.override === "closed" && ms < pharmacy.overrideUntil) return "closed";
+  return pharmacy.dutyNights?.includes(clock().night) ? "duty" : "auto";
 }
 
-/** يُستدعى كل 30 ثانية: الحالة الحية وتنبيه التمديد */
-function paintLive() {
-  if (!pharmacy) return;
-  const st = getStatus(pharmacy), c = clock(), ms = Date.now();
-  $("liveStatus").className = `status ${st.cls}`;
-  $("liveStatus").textContent = st.label;
-  const afterCutoff = c.nm >= 21 * 60;
-  $("setOpen").disabled = afterCutoff;
-  show("openHint", afterCutoff);
-  const dutyNow = st.duty && afterCutoff;
-  show("extendNow", dutyNow);
-  const inReminder = dutyNow && c.nm >= REMINDER_START && c.nm < DUTY_END && !(pharmacy.extendUntil > ms) && dismissedNight !== c.night;
-  show("reminder", inReminder);
-  if (inReminder && !paintLive.notified?.has(c.night)) {
-    (paintLive.notified ??= new Set()).add(c.night);
-    if ("Notification" in window && Notification.permission === "granted")
-      new Notification("دليل صيدليات جرمانا", { body: "المناوبة تنتهي الساعة 1 ص. هل تريد التمديد؟", icon: "logo-daleel-germana.png" });
+const SUB = {
+  open: "فتح يدوي · يُغلق تلقائياً عند 9 م",
+  closed: "إغلاق يدوي مؤقت · يعود للجدول تلقائياً",
+  duty: "مناوب الليلة · يفتح 9 م ويُغلق 1 ص تلقائياً",
+  auto: () => [hoursText(pharmacy) && `الدوام ${hoursText(pharmacy)}`, offLabel(pharmacy) && `العطلة ${offLabel(pharmacy)}`].filter(Boolean).join(" · ") || "حسب ساعات الدوام"
+};
+
+function setMode(m) {
+  if (m === currentMode()) return;
+  const c = clock(), nights = new Set(pharmacy.dutyNights || []);
+  const nightsPatch = () => ({ dutyNights: [...nights].filter(k => k >= c.night).sort() });
+  if (m === "duty") { nights.add(c.night); save({ ...nightsPatch(), override: "auto", overrideUntil: 0 }); }
+  else if (m === "auto") { nights.delete(c.night); save({ ...nightsPatch(), override: "auto", overrideUntil: 0 }); }
+  else {
+    // الفتح اليدوي ينتهي عند 9 م، والإغلاق ينتهي بنهاية الفترة الحالية (أو التمديد)
+    const until = m === "open" ? cutoffMs(c.key)
+      : c.nm >= 21 * 60 ? Math.max(nightEndMs(c.night), pharmacy.extendUntil || 0) : cutoffMs(c.key);
+    save({ override: m, overrideUntil: until });
   }
-}
-setInterval(paintLive, 30000);
-
-/* ---------- الإجراءات ---------- */
-function toggleNight(key) {
-  const set = new Set(pharmacy.dutyNights || []);
-  set.has(key) ? set.delete(key) : set.add(key);
-  const today = clock().night; // نحذف الليالي القديمة حتى لا تكبر القائمة
-  save({ dutyNights: [...set].filter(k => k >= today).sort() });
-}
-
-function setOverride(value) {
-  const c = clock();
-  const until = value === "open" ? cutoffMs(c.key) : c.nm >= 21 * 60 ? Math.max(nightEndMs(c.night), pharmacy.extendUntil || 0) : cutoffMs(c.key);
-  save({ override: value, overrideUntil: value === "auto" ? 0 : until });
 }
 
 function extend() {
@@ -102,9 +81,56 @@ function extend() {
   save({ extendUntil: base + HOUR, override: "auto", overrideUntil: 0 });
 }
 
-$("setOpen").onclick = () => setOverride("open");
-$("setClosed").onclick = () => setOverride("closed");
-$("setAuto").onclick = () => setOverride("auto");
+/* ---------- العرض ---------- */
+function paintStatic() {
+  $("pharmacyName").textContent = pharmacy.name;
+  $("pharmacyMeta").textContent = [pharmacy.neighborhood, pharmacy.address].filter(Boolean).join(" · ");
+  $("openTime").value = pharmacy.hours?.open || "";
+  $("closeTime").value = pharmacy.hours?.close || "";
+  $("weeklyOff").value = String(pharmacy.weeklyOff ?? -1);
+  if (document.activeElement !== $("medicines")) $("medicines").value = (pharmacy.medicines || []).join("\n");
+  const c = clock();
+  $("nights").replaceChildren(...Array.from({ length: 7 }, (_, i) => addDays(c.night, i)).map((key, i) => {
+    const on = pharmacy.dutyNights?.includes(key);
+    return el("button", { class: "night" + (on ? " on" : ""), type: "button", "aria-pressed": on,
+      onclick: () => toggleNight(key), text: `${i === 0 ? "الليلة" : formatDate(key)}${on ? " ✓" : ""}` });
+  }));
+  if ("Notification" in window && Notification.permission === "default") show("notifyBtn", true);
+}
+
+/** كل 30 ثانية: الحالة الحية، الأزرار، وتنبيه التمديد */
+function paintLive() {
+  if (!pharmacy) return;
+  const st = getStatus(pharmacy), c = clock(), ms = Date.now(), m = currentMode(), after = c.nm >= 21 * 60;
+  const dutyNow = st.open && st.duty && after;
+  $("orb").className = "orb " + (dutyNow ? "duty" : st.cls);
+  $("orb").replaceChildren(el("span", { text: dutyNow ? "🌙" : st.open ? "✓" : st.cls === "neutral" ? "…" : "✕" }));
+  $("liveLabel").textContent = st.label;
+  $("liveSub").textContent = typeof SUB[m] === "function" ? SUB[m]() : SUB[m];
+  document.querySelectorAll(".mode-btn").forEach(b => b.classList.toggle("on", b.dataset.mode === m));
+  $("mode-open").disabled = after;
+  $("modeHint").textContent = after
+    ? "بعد 9 م يكون الفتح عبر «مناوب» فقط، ويُغلق تلقائياً عند 1 ص."
+    : "الفتح اليدوي يُغلق تلقائياً عند 9 م، فلا تقلق إن نسيت.";
+  show("extendNow", st.duty && after);
+  const inReminder = dutyNow && c.nm >= REMINDER_START && c.nm < DUTY_END && !(pharmacy.extendUntil > ms) && dismissedNight !== c.night;
+  show("reminder", inReminder);
+  if (inReminder && !notified.has(c.night)) {
+    notified.add(c.night);
+    if ("Notification" in window && Notification.permission === "granted")
+      new Notification("دليل صيدليات جرمانا", { body: "المناوبة تنتهي الساعة 1 ص. هل تريد التمديد؟", icon: "logo-daleel-germana.png" });
+  }
+}
+setInterval(paintLive, 30000);
+
+/* ---------- الأحداث ---------- */
+function toggleNight(key) {
+  const set = new Set(pharmacy.dutyNights || []);
+  set.has(key) ? set.delete(key) : set.add(key);
+  save({ dutyNights: [...set].filter(k => k >= clock().night).sort() });
+}
+
+document.querySelectorAll(".mode-btn").forEach(b => b.onclick = () => setMode(b.dataset.mode));
 $("extend").onclick = $("extendNow").onclick = extend;
 $("dismiss").onclick = () => { dismissedNight = clock().night; paintLive(); };
 $("notifyBtn").onclick = async () => { await Notification.requestPermission(); show("notifyBtn", false); };
@@ -116,5 +142,4 @@ $("hoursForm").onsubmit = e => {
   if (toMin(open) >= toMin(close)) return say("بداية الدوام يجب أن تكون قبل نهايته.", "error");
   save({ hours: { open, close }, weeklyOff: Number($("weeklyOff").value) });
 };
-
 $("medForm").onsubmit = e => { e.preventDefault(); save({ medicines: parseMedicines($("medicines").value) }); };

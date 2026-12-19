@@ -1,0 +1,22 @@
+{
+  "name": "دليل صيدليات جرمانا",
+  "short_name": "دليل جرمانا",
+  "description": "الصيدليات القريبة منك والمفتوحة الآن ومناوبة الليلة في جرمانا.",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#ffffff",
+  "theme_color": "#087e75",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "الأقرب إليّ", "url": "index.html#nearby" },
+    { "name": "مناوبة الليلة", "url": "index.html#duty" }
+  ]
+}

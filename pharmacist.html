@@ -6,67 +6,79 @@
   <title>بوابة الصيدلي | دليل صيدليات جرمانا</title>
   <link rel="icon" href="logo-daleel-germana.png">
   <link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="دليل جرمانا">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
   <header id="siteHeader"></header>
-  <main class="container">
-    <section class="page-head"><h1>بوابة الصيدلي</h1><p>أدر ساعات دوامك ومناوبة الليلة بنفسك.</p></section>
-    <div id="message" class="notice hidden" role="status"></div>
+  <div id="message" class="notice hidden" role="status" data-toast></div>
 
-    <section id="login" class="panel auth-card">
-      <h2>تسجيل الدخول</h2>
-      <form id="loginForm" class="grid2" style="grid-template-columns:1fr;margin-top:12px">
-        <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required></div>
-        <div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required></div>
-        <button class="btn primary block">دخول</button>
-      </form>
+  <main>
+    <section id="login" class="auth-layout">
+      <aside id="welcome"></aside>
+      <div class="auth-main"><div class="auth-box">
+        <h1>تسجيل دخول الصيدلية</h1><p>أدر دوامك ومناوبة الليلة بنفسك.</p>
+        <form id="loginForm" class="auth-form">
+          <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" required></div>
+          <div class="field"><label for="password">كلمة المرور</label>
+            <div class="pw"><input id="password" type="password" autocomplete="current-password" required><button class="eye" type="button" data-eye aria-label="إظهار كلمة المرور">👁</button></div></div>
+          <button class="btn primary lg block">دخول</button>
+        </form>
+        <p class="switch">صيدليتك غير مسجلة؟ <a href="pharmacy-register.html">إنشاء حساب صيدلية</a></p>
+      </div></div>
     </section>
 
-    <div id="dashboard" class="hidden">
+    <div id="dashboard" class="container hidden">
+      <div class="dash-head">
+        <div><h1 id="pharmacyName"></h1><p class="muted small" id="pharmacyMeta" style="margin:0"></p></div>
+        <button id="logout" class="btn ghost" type="button">تسجيل الخروج</button>
+      </div>
+
       <div id="reminder" class="reminder hidden">
         <span>⏰ المناوبة تنتهي الساعة 1 صباحاً. هل تريد البقاء مفتوحاً ساعة إضافية؟</span>
         <span class="actions"><button id="extend" class="btn primary" type="button">نعم، مدّد ساعة</button><button id="dismiss" class="btn ghost" type="button">لا، أغلق عند 1</button></span>
       </div>
 
       <section class="panel">
-        <div class="status-hero">
-          <div><h2 id="pharmacyName"></h2><p class="muted small" id="pharmacyMeta" style="margin:0"></p></div>
-          <div class="actions"><span id="liveStatus" class="status neutral"></span><button id="logout" class="btn ghost" type="button">تسجيل الخروج</button></div>
+        <div class="live"><div id="orb" class="orb"></div><div><strong id="liveLabel"></strong><span id="liveSub"></span></div></div>
+        <h2>حالة الصيدلية</h2>
+        <div class="mode-grid" role="group" aria-label="حالة الصيدلية">
+          <button class="mode-btn" id="mode-open" data-mode="open" type="button"><span>🟢</span>مفتوح<small>حتى 9 م</small></button>
+          <button class="mode-btn" data-mode="closed" type="button"><span>🔴</span>مغلق<small>مؤقتاً</small></button>
+          <button class="mode-btn" data-mode="duty" type="button"><span>🌙</span>مناوب<small>9 م – 1 ص</small></button>
+          <button class="mode-btn" data-mode="auto" type="button"><span>⚙️</span>تلقائي<small>حسب الدوام</small></button>
         </div>
+        <p id="modeHint" class="muted small" style="margin:12px 0 0"></p>
+        <div class="toolbar"><button id="extendNow" class="btn ghost hidden" type="button">⏱ تمديد ساعة إضافية</button><button id="notifyBtn" class="btn soft hidden" type="button">🔔 تفعيل تنبيه التمديد</button></div>
       </section>
 
       <section class="panel">
-        <h2>مناوبة الليلة (9 م – 1 ص)</h2>
-        <p class="muted small">اختر الليالي التي ستكون فيها مناوباً. تفتح تلقائياً الساعة 9 م وتُغلق تلقائياً الساعة 1 ص، وسنذكّرك قبل النهاية لتمديدها.</p>
+        <h2>جدولة مناوبات الأيام القادمة</h2>
+        <p class="muted small">اضغط على الليالي التي ستكون فيها مناوباً، فتفتح تلقائياً 9 م وتُغلق 1 ص.</p>
         <div id="nights" class="night-chips"></div>
-        <div class="toolbar"><button id="notifyBtn" class="btn soft hidden" type="button">🔔 تفعيل تنبيه التمديد</button><button id="extendNow" class="btn ghost hidden" type="button">تمديد ساعة إضافية</button></div>
       </section>
 
-      <section class="panel">
-        <h2>فتح وإغلاق الآن</h2>
-        <p class="muted small">الفتح اليدوي ينتهي تلقائياً عند 9 م. الإغلاق اليدوي ينتهي بنهاية الفترة الحالية. لا حاجة لأن تتذكر.</p>
-        <div class="actions">
-          <button id="setOpen" class="btn primary" type="button">مفتوحة الآن</button>
-          <button id="setClosed" class="btn danger" type="button">مغلقة الآن</button>
-          <button id="setAuto" class="btn ghost" type="button">العودة للدوام التلقائي</button>
-        </div>
-        <p id="openHint" class="muted small hidden">بعد 9 مساءً يكون الفتح عبر «مناوبة الليلة» فقط.</p>
-      </section>
-
-      <section class="panel">
-        <h2>ساعات الدوام اليومية</h2>
-        <form id="hoursForm"><div class="grid2">
-          <div class="field"><label for="openTime">بداية الدوام</label><input id="openTime" type="time" required></div>
-          <div class="field"><label for="closeTime">نهاية الدوام (حتى 9 م)</label><input id="closeTime" type="time" max="21:00" required></div>
-          <div class="field"><label for="weeklyOff">العطلة الأسبوعية</label><select id="weeklyOff"></select></div>
-        </div><div class="toolbar"><button class="btn primary">حفظ الساعات</button></div></form>
-      </section>
-      <section class="panel">
-        <h2>الأدوية المتوفرة (اختياري)</h2>
-        <p class="muted small">أضف ما تريد إظهاره للزوار عند بحثهم عن دواء. اتركها فارغة إن لم ترغب. دواء في كل سطر أو افصل بفاصلة (حتى 100).</p>
-        <form id="medForm"><div class="field"><textarea id="medicines" rows="6" maxlength="4000" placeholder="بنادول&#10;أموكسيسيلين"></textarea></div>
-          <div class="toolbar"><button class="btn primary">حفظ القائمة</button><span class="muted small">يُنصح الزائر بالاتصال لتأكيد التوفر.</span></div></form>
-      </section>
+      <div class="dash-grid">
+        <section class="panel">
+          <h2>ساعات الدوام والعطلة</h2>
+          <form id="hoursForm"><div class="grid2">
+            <div class="field"><label for="openTime">بداية الدوام</label><input id="openTime" type="time" required></div>
+            <div class="field"><label for="closeTime">نهاية الدوام (حتى 9 م)</label><input id="closeTime" type="time" max="21:00" required></div>
+          </div>
+          <div class="field" style="margin-top:14px"><label for="weeklyOff">العطلة الأسبوعية</label><select id="weeklyOff"></select></div>
+          <div class="toolbar"><button class="btn primary">حفظ</button></div></form>
+        </section>
+        <section class="panel">
+          <h2>الأدوية المتوفرة (اختياري)</h2>
+          <p class="muted small">تظهر للزوار عند بحثهم عن دواء. دواء في كل سطر أو افصل بفاصلة (حتى 100).</p>
+          <form id="medForm"><textarea id="medicines" rows="5" maxlength="4000" placeholder="بنادول&#10;أموكسيسيلين"></textarea>
+            <div class="toolbar"><button class="btn primary">حفظ القائمة</button></div></form>
+        </section>
+      </div>
     </div>
   </main>
   <footer id="siteFooter"></footer>

@@ -9,68 +9,76 @@
   <link rel="icon" href="logo-daleel-germana.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="دليل جرمانا">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
   <header id="siteHeader"></header>
   <main>
     <section class="hero">
-      <div class="container hero-grid">
+      <div class="container hero-inner">
         <div>
-          <h1>صيدلية مفتوحة قريبة منك،<br>بدون ما تدور</h1>
-          <p>شوف الصيدليات المفتوحة الآن في أحياء جرمانا، ومين مناوب الليلة من 9 مساءً حتى 1 صباحاً، مع الاتصال والاتجاهات بضغطة وحدة.</p>
-          <div class="hero-actions">
-            <button id="locate" class="btn primary" type="button">⌖ الصيدليات القريبة مني</button>
-            <a class="btn soft" href="#duty">مناوبة الليلة</a>
-          </div>
+          <span class="eyebrow">مبادرة مجتمعية غير ربحية · جرمانا</span>
+          <h1>صيدلية مفتوحة قريبة منك<br>بلحظات</h1>
+          <p>اعرف الأقرب إليك، ومين مفتوح الآن، ومين مناوب الليلة من 9 مساءً حتى 1 صباحاً، مع الاتصال والاتجاهات بضغطة وحدة.</p>
+          <button class="btn soft install-trigger hidden" type="button" style="margin-top:16px">📲 ثبّت التطبيق على هاتفك</button>
         </div>
-        <div class="hero-logo"><img src="logo-daleel-germana.png" alt="" width="290" height="290"></div>
-      </div>
-      <div class="container stats" aria-live="polite">
-        <div class="stat"><strong id="statTotal">–</strong><span>صيدلية في الدليل</span></div>
-        <div class="stat"><strong id="statOpen">–</strong><span>مفتوحة الآن</span></div>
-        <div class="stat"><strong id="statDuty">–</strong><span>مناوبة الليلة</span></div>
+        <div class="hero-logo"><img src="logo-daleel-germana.png" alt="" width="210" height="210"></div>
       </div>
     </section>
 
     <div class="container">
-      <div id="message" class="notice hidden" role="status"></div>
+      <div id="message" class="notice hidden" role="status" data-toast></div>
 
-      <section id="nearby" class="block nearby hidden">
-        <div class="block-head"><div><h2>أقرب صيدليات مفتوحة إليك</h2><p id="locationInfo"></p></div></div>
-        <div id="nearbyResults" class="cards"></div>
+      <section class="modes" role="tablist" aria-label="طريقة العرض">
+        <button class="mode-card on" data-mode="nearby" type="button" role="tab" aria-selected="true">
+          <span class="mc-icon">📍</span><strong>الأقرب إليّ</strong><small id="sub-nearby">اضغط لتحديد موقعك</small></button>
+        <button class="mode-card" data-mode="open" type="button" role="tab" aria-selected="false">
+          <span class="mc-icon">🟢</span><strong>مفتوحة الآن</strong><small><b id="count-open">–</b> صيدلية</small></button>
+        <button class="mode-card" data-mode="duty" type="button" role="tab" aria-selected="false">
+          <span class="mc-icon">🌙</span><strong>مناوبة الليلة</strong><small><b id="count-duty">–</b> صيدلية</small></button>
+        <button class="mode-card" data-mode="all" type="button" role="tab" aria-selected="false">
+          <span class="mc-icon">📋</span><strong>كل الصيدليات</strong><small><b id="count-all">–</b> صيدلية</small></button>
       </section>
 
-      <section id="duty" class="block">
-        <div class="block-head"><div><h2>مناوبة الليلة</h2><p>من 9 مساءً حتى 1 صباحاً. تظهر هنا الصيدليات التي فعّلت المناوبة فقط.</p></div></div>
-        <div class="search-panel">
-          <div class="field"><label for="dutyDate">ليلة المناوبة</label><input id="dutyDate" type="date"></div>
-          <div class="field"><label for="dutyArea">الحي</label><select id="dutyArea"></select></div>
-          <button id="shareDuty" class="btn soft" type="button">مشاركة المناوبة</button>
+      <section id="finder" class="finder">
+        <div class="searchbar">
+          <label class="search-field"><span>🔍</span><input id="search" type="search" placeholder="ابحث باسم الصيدلية أو العنوان أو اسم دواء…" autocomplete="off" aria-label="بحث"></label>
+          <select id="area" aria-label="الحي"></select>
+          <button id="locate" class="btn primary" type="button">⌖ موقعي</button>
         </div>
-        <div id="dutyResults" class="cards" style="margin-top:14px"><p class="loading">جارٍ التحميل…</p></div>
+        <div id="dutyBar" class="dutybar hidden">
+          <div class="field"><label for="dutyDate">ليلة المناوبة (9 م – 1 ص)</label><input id="dutyDate" type="date"></div>
+          <button id="shareDuty" class="btn soft" type="button">↗ مشاركة المناوبة</button>
+        </div>
+
+        <div class="results-head">
+          <strong id="resultCount">–</strong><span id="sortInfo" class="muted small"></span>
+          <div class="view-toggle" role="group" aria-label="عرض"><button class="on" data-view="list" type="button">القائمة</button><button data-view="map" type="button">الخريطة</button></div>
+        </div>
+
+        <div id="results" class="results" data-view="list">
+          <div class="list-col">
+            <div id="locPrompt" class="loc-prompt hidden">
+              <div><strong>فعّل موقعك لنعرض الأقرب إليك</strong><span>نرتب الصيدليات حسب المسافة ونعرض موقعك على الخريطة.</span></div>
+              <button id="locate2" class="btn primary" type="button">⌖ تحديد موقعي</button>
+            </div>
+            <div id="pharmacyResults" class="cards"><p class="loading">جارٍ التحميل…</p></div>
+          </div>
+          <aside class="map-col">
+            <div id="map" class="map" aria-label="خريطة صيدليات جرمانا"></div>
+            <div class="legend"><span><i style="background:var(--green)"></i>مفتوحة</span><span><i style="background:var(--red)"></i>مغلقة</span><span><i style="background:var(--blue)"></i>موقعك</span></div>
+          </aside>
+        </div>
       </section>
 
-      <section id="pharmacies" class="block">
-        <div class="block-head"><div><h2>كل الصيدليات</h2><p id="countInfo"></p></div></div>
-        <div class="search-panel">
-          <div class="field"><label for="search">ابحث عن صيدلية أو دواء</label><input id="search" type="search" placeholder="اسم الصيدلية، العنوان، أو اسم دواء…" autocomplete="off"></div>
-          <div class="field"><label for="area">الحي</label><select id="area"></select></div>
-          <button id="locate2" class="btn soft" type="button">⌖ استخدم موقعي</button>
-        </div>
-        <div class="chips" role="group" aria-label="تصفية">
-          <button class="chip on" data-filter="all" type="button">الكل</button>
-          <button class="chip" data-filter="open" type="button">مفتوحة الآن</button>
-          <button class="chip" data-filter="duty" type="button">مناوبة الليلة</button>
-        </div>
-        <div class="results">
-          <div id="pharmacyResults" class="cards"><p class="loading">جارٍ التحميل…</p></div>
-          <aside class="sticky"><div id="map" class="map" aria-label="خريطة صيدليات جرمانا"></div><p class="muted small" style="margin:8px 0 0"><span style="color:#087e75">●</span> مفتوحة &nbsp; <span style="color:#c94c4c">●</span> مغلقة</p></aside>
-        </div>
-      </section>
-
-      <section class="block join">
+      <section class="join">
         <div><h2>عندك صيدلية بجرمانا؟</h2><p>سجّلها بالدليل، وبعد موافقة الإدارة بتدير ساعات دوامك ومناوبتك بنفسك.</p></div>
-        <a class="btn primary" href="pharmacy-register.html">سجّل صيدليتك</a>
+        <a class="btn primary" href="pharmacy-register.html">➕ إنشاء حساب صيدلية</a>
       </section>
     </div>
   </main>
