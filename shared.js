@@ -190,7 +190,7 @@ export function useMyLocation(picker) {
 
 /* ---------- واتساب والمشاركة ---------- */
 /** يرجع رابط واتساب إن كان الرقم موبايل سوري (09…)، وإلا null */
-export function waUrl(p, text = "السلام عليكم، أستفسر عن توفر دواء:") {
+export function waUrl(p, text = "مرحبا ، أستفسر عن توفر دواء:") {
   let n = String(p.phone || "").replace(/\D/g, "");
   if (n.startsWith("00")) n = n.slice(2); else if (n.startsWith("0")) n = "963" + n.slice(1);
   return /^9639\d{8}$/.test(n) ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null;
