@@ -1,8 +1,9 @@
 import { auth, db, createUserWithEmailAndPassword, deleteUser, signOut, doc, setDoc, serverTimestamp } from "./firebase-init.js";
-import { $, say, mountChrome, fillNeighborhoods, makePicker, useMyLocation, toMin } from "./shared.js";
+import { $, say, mountChrome, fillNeighborhoods, fillWeeklyOff, makePicker, useMyLocation, toMin } from "./shared.js";
 
 mountChrome("register");
 fillNeighborhoods($("neighborhood"), "اختر الحي");
+fillWeeklyOff($("weeklyOff"));
 
 let point = null;
 const picker = makePicker("registerMap", (lat, lng) => {
@@ -30,7 +31,7 @@ $("registerForm").onsubmit = async e => {
       uid: user.uid, email, status: "pending", submittedAt: serverTimestamp(),
       name: $("name").value.trim(), phone: $("phone").value.trim(),
       neighborhood: $("neighborhood").value, address: $("address").value.trim(),
-      hours: { open, close }, ...point
+      hours: { open, close }, weeklyOff: Number($("weeklyOff").value), ...point
     });
     await signOut(auth);
     $("registerForm").reset(); picker?.clear(); point = null;

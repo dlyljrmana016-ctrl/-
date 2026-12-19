@@ -3,11 +3,12 @@ import {
   doc, getDoc, onSnapshot, updateDoc, serverTimestamp
 } from "./firebase-init.js";
 import {
-  $, el, say, mountChrome, clock, addDays, getStatus, formatDate, toMin,
+  $, el, say, mountChrome, clock, addDays, getStatus, formatDate, toMin, fillWeeklyOff, parseMedicines,
   cutoffMs, nightEndMs, REMINDER_START, DUTY_END, HOUR
 } from "./shared.js";
 
 mountChrome("pharmacist");
+fillWeeklyOff($("weeklyOff"));
 let ref = null, pharmacy = null, unsub = null, dismissedNight = null;
 
 const show = (id, on) => $(id).classList.toggle("hidden", !on);
@@ -48,6 +49,8 @@ function paintStatic() {
   $("pharmacyMeta").textContent = [pharmacy.neighborhood, pharmacy.address].filter(Boolean).join(" · ");
   $("openTime").value = pharmacy.hours?.open || "";
   $("closeTime").value = pharmacy.hours?.close || "";
+  $("weeklyOff").value = String(pharmacy.weeklyOff ?? -1);
+  if (document.activeElement !== $("medicines")) $("medicines").value = (pharmacy.medicines || []).join("\n");
   const c = clock(), nights = Array.from({ length: 7 }, (_, i) => addDays(c.night, i));
   $("nights").replaceChildren(...nights.map((key, i) => {
     const on = pharmacy.dutyNights?.includes(key);
@@ -111,5 +114,7 @@ $("hoursForm").onsubmit = e => {
   const open = $("openTime").value, close = $("closeTime").value;
   if (toMin(close) > 21 * 60) return say("نهاية الدوام يجب ألا تتجاوز 9 مساءً.", "error");
   if (toMin(open) >= toMin(close)) return say("بداية الدوام يجب أن تكون قبل نهايته.", "error");
-  save({ hours: { open, close } });
+  save({ hours: { open, close }, weeklyOff: Number($("weeklyOff").value) });
 };
+
+$("medForm").onsubmit = e => { e.preventDefault(); save({ medicines: parseMedicines($("medicines").value) }); };

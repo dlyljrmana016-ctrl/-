@@ -25,6 +25,10 @@ service cloud.firestore {
         && d.lat >= 33.465 && d.lat <= 33.512 && d.lng >= 36.32 && d.lng <= 36.385;
     }
 
+    // حقول قائمة اختيارية (قد لا تكون موجودة في وثائق قديمة) بحد أقصى للحجم
+    function listOk(d, key, max) { return !(key in d) || d[key].size() <= max; }
+    function offOk(d) { return !('weeklyOff' in d) || d.weeklyOff in [-1, 0, 5]; }
+
     match /pharmacyApplications/{uid} {
       allow create: if signedIn() && request.auth.uid == uid
         && request.resource.data.uid == uid
@@ -35,7 +39,8 @@ service cloud.firestore {
         && request.resource.data.address is string
         && validArea(request.resource.data.neighborhood)
         && validPoint(request.resource.data)
-        && request.resource.data.hours.close <= '21:00';
+        && request.resource.data.hours.close <= '21:00'
+        && offOk(request.resource.data);
       allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
       allow update, delete: if isAdmin();
     }
@@ -46,9 +51,11 @@ service cloud.firestore {
       allow update: if isAdmin() || (
         ownsPharmacy(pharmacyId)
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['override', 'overrideUntil', 'dutyNights', 'extendUntil', 'hours', 'updatedAt'])
+             .hasOnly(['override', 'overrideUntil', 'dutyNights', 'extendUntil', 'hours', 'weeklyOff', 'medicines', 'updatedAt'])
         && request.resource.data.override in ['auto', 'open', 'closed']
-        && request.resource.data.dutyNights.size() <= 8
+        && listOk(request.resource.data, 'dutyNights', 8)
+        && listOk(request.resource.data, 'medicines', 100)
+        && offOk(request.resource.data)
         && request.resource.data.hours.close <= '21:00'
       );
     }

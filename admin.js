@@ -3,11 +3,12 @@ import {
   collection, doc, getDoc, getDocs, addDoc, setDoc, updateDoc, deleteDoc, serverTimestamp
 } from "./firebase-init.js";
 import {
-  $, el, say, mountChrome, fillNeighborhoods, makePicker, getStatus, clock, hoursText, toMin, directionsUrl
+  $, el, say, mountChrome, fillNeighborhoods, fillWeeklyOff, offLabel, makePicker, getStatus, clock, hoursText, toMin, directionsUrl
 } from "./shared.js";
 
 mountChrome("admin");
 fillNeighborhoods($("neighborhood"), "اختر الحي");
+fillWeeklyOff($("weeklyOff"));
 
 let apps = [], pharmacies = [], point = null;
 const ts = serverTimestamp;
@@ -71,7 +72,7 @@ function appCard(a) {
     el("div", { class: "pharmacy-head" }, el("h3", { text: a.name || "طلب صيدلية" }),
       el("span", { class: "status warning", text: a.status === "pending" ? "بانتظار الموافقة" : "مرفوض" })),
     el("div", { class: "meta" },
-      ...[a.neighborhood, a.address, a.phone, a.email, hoursText(a) && `الدوام: ${hoursText(a)}`]
+      ...[a.neighborhood, a.address, a.phone, a.email, hoursText(a) && `الدوام: ${hoursText(a)}`, offLabel(a) && `العطلة: ${offLabel(a)}`]
         .filter(Boolean).map(t => el("span", { text: t }))),
     el("div", { class: "actions" },
       el("button", { class: "btn primary", type: "button", text: "موافقة وتفعيل", onclick: () => approve(a) }),
@@ -82,7 +83,7 @@ function appCard(a) {
 const approve = a => run(async () => {
   // معرّف الصيدلية = uid صاحبها، فلا يمكن أن تتكرر الموافقة على نفس الطلب
   await setDoc(doc(db, "pharmacies", a.uid), {
-    name: a.name, phone: a.phone, neighborhood: a.neighborhood, address: a.address, hours: a.hours,
+    name: a.name, phone: a.phone, neighborhood: a.neighborhood, address: a.address, hours: a.hours, weeklyOff: a.weeklyOff ?? -1, medicines: [],
     lat: a.lat, lng: a.lng, ownerUid: a.uid, active: true,
     override: "auto", overrideUntil: 0, dutyNights: [], extendUntil: 0, createdAt: ts(), updatedAt: ts()
   });
@@ -137,6 +138,7 @@ function edit(p) {
   $("editId").value = p.id;
   for (const k of ["name", "phone", "neighborhood", "address"]) $(k).value = p[k] || "";
   $("openTime").value = p.hours?.open || ""; $("closeTime").value = p.hours?.close || "";
+  $("weeklyOff").value = String(p.weeklyOff ?? -1);
   picker?.set(p.lat, p.lng, 17);
 }
 
@@ -155,12 +157,12 @@ $("pharmacyForm").onsubmit = e => {
   const id = $("editId").value;
   const data = {
     name: $("name").value.trim(), phone: $("phone").value.trim(), neighborhood: $("neighborhood").value,
-    address: $("address").value.trim(), hours: { open, close }, ...point, updatedAt: ts()
+    address: $("address").value.trim(), hours: { open, close }, weeklyOff: Number($("weeklyOff").value), ...point, updatedAt: ts()
   };
   run(async () => {
     if (id) await updateDoc(doc(db, "pharmacies", id), data);
     else await addDoc(collection(db, "pharmacies"), {
-      ...data, active: true, override: "auto", overrideUntil: 0, dutyNights: [], extendUntil: 0, createdAt: ts()
+      ...data, active: true, override: "auto", overrideUntil: 0, dutyNights: [], medicines: [], extendUntil: 0, createdAt: ts()
     });
     resetForm();
   }, "تم حفظ الصيدلية.", "فشل الحفظ. تحقق من الصلاحيات وقواعد Firestore.");

@@ -46,7 +46,7 @@ export function fillNeighborhoods(select, placeholder) {
 
 export function mountChrome(active) {
   const nav = [["index.html", "الدليل", "home"], ["pharmacy-register.html", "تسجيل صيدلية", "register"],
-    ["pharmacist.html", "دخول الصيدلية", "pharmacist"]];
+    ["pharmacist.html", "دخول الصيدلية", "pharmacist"], ["about.html", "من نحن", "about"]];
   $("siteHeader").className = "site-header";
   $("siteHeader").innerHTML = `<div class="container header-inner">
     <a class="brand" href="index.html"><img src="logo-daleel-germana.png" alt="شعار دليل صيدليات جرمانا">
@@ -55,8 +55,9 @@ export function mountChrome(active) {
       `<a href="${h}"${k === active ? ' class="active"' : ""}>${t}</a>`).join("")}</nav></div>`;
   $("siteFooter").className = "site-footer";
   $("siteFooter").innerHTML = `<div class="container footer-inner">
-    <p>دليل معلوماتي مستقل لصيدليات جرمانا. يُفضّل الاتصال بالصيدلية للتأكد من توفر الخدمة قبل التوجه إليها.</p>
-    <a href="admin.html">لوحة الإدارة</a></div>`;
+    <p>دليل معلوماتي لا يقدم خدمة طبية ولا يغني عن استشارة الصيدلي أو الطبيب. يُفضّل الاتصال بالصيدلية للتأكد من توفر الخدمة قبل التوجه إليها.</p>
+    <span class="footer-links"><a href="about.html">من نحن</a><a href="admin.html">لوحة الإدارة</a></span></div>
+    <div class="container copyright">© ${new Date().getFullYear()} جميع الحقوق محفوظة لمنصة <strong>FOX H TECHNOLOGY</strong></div>`;
 }
 
 /* ---------- الوقت (دمشق) ---------- */
@@ -108,10 +109,24 @@ export function getStatus(p, ms = Date.now()) {
     return p.override === "open" ? res(true, "مفتوحة الآن", "success") : res(false, "مغلقة مؤقتاً", "danger");
   if (duty && p.extendUntil && ms < p.extendUntil) return res(true, "مفتوحة · مناوبة ممددة", "success");
   if (duty && c.nm >= CUTOFF && c.nm < DUTY_END) return res(true, "مناوبة · مفتوحة حتى 1 ص", "success");
+  const weekday = new Date(`${c.key}T12:00:00Z`).getUTCDay();
+  if ((p.weeklyOff ?? -1) === weekday && c.nm < 1440) return res(false, "عطلة أسبوعية", "neutral");
   if (!p.hours?.open || !p.hours?.close) return res(false, "ساعات العمل غير محددة", "neutral");
   const open = c.nm >= toMin(p.hours.open) && c.nm < Math.min(toMin(p.hours.close), CUTOFF);
   return open ? res(true, "مفتوحة الآن", "success") : res(false, "مغلقة الآن", "danger");
 }
+
+/* العطلة الأسبوعية: -1 بدون، 5 الجمعة، 0 الأحد */
+const OFF_DAYS = { 5: "الجمعة", 0: "الأحد" };
+export const offLabel = p => OFF_DAYS[p.weeklyOff] || "";
+export function fillWeeklyOff(select) {
+  select.replaceChildren(el("option", { value: "-1", text: "بدون عطلة أسبوعية" }),
+    ...Object.entries(OFF_DAYS).reverse().map(([v, t]) => el("option", { value: v, text: t })));
+}
+
+/** قائمة الأدوية الاختيارية: سطر أو فاصلة لكل دواء، حتى 100 */
+export const parseMedicines = s =>
+  [...new Set(s.split(/[\n,،]+/).map(x => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 100);
 
 export const hoursText = p => p.hours?.open && p.hours?.close
   ? `${fmtTime(p.hours.open)} – ${fmtTime(p.hours.close)}` : "";
@@ -171,4 +186,25 @@ export function useMyLocation(picker) {
     pos => { if (!picker.set(pos.coords.latitude, pos.coords.longitude, 18)) say("موقعك الحالي خارج حدود جرمانا. ثبّت الدبوس يدوياً على الخريطة.", "error"); },
     () => say("تعذر تحديد موقعك. اسمح بالوصول للموقع أو ثبّت الدبوس يدوياً.", "error"),
     { enableHighAccuracy: true, timeout: 12000 });
+}
+
+/* ---------- واتساب والمشاركة ---------- */
+/** يرجع رابط واتساب إن كان الرقم موبايل سوري (09…)، وإلا null */
+export function waUrl(p, text = "السلام عليكم، أستفسر عن توفر دواء:") {
+  let n = String(p.phone || "").replace(/\D/g, "");
+  if (n.startsWith("00")) n = n.slice(2); else if (n.startsWith("0")) n = "963" + n.slice(1);
+  return /^9639\d{8}$/.test(n) ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null;
+}
+
+export const pharmacyShareText = p =>
+  [`💊 ${p.name} – ${p.neighborhood}`, p.address, p.phone && `📞 ${p.phone}`, `📍 ${directionsUrl(p)}`]
+    .filter(Boolean).join("\n");
+
+export async function share(title, text) {
+  const url = new URL("index.html", location.href).href;
+  try {
+    if (navigator.share) return await navigator.share({ title, text, url });
+    await navigator.clipboard.writeText(`${text}\n\nدليل صيدليات جرمانا: ${url}`);
+    say("تم نسخ المعلومات، الصقها في أي محادثة.");
+  } catch (e) { if (e.name !== "AbortError") say("تعذرت المشاركة.", "error"); }
 }

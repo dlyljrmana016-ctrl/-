@@ -58,7 +58,14 @@
         <form id="hoursForm"><div class="grid2">
           <div class="field"><label for="openTime">بداية الدوام</label><input id="openTime" type="time" required></div>
           <div class="field"><label for="closeTime">نهاية الدوام (حتى 9 م)</label><input id="closeTime" type="time" max="21:00" required></div>
+          <div class="field"><label for="weeklyOff">العطلة الأسبوعية</label><select id="weeklyOff"></select></div>
         </div><div class="toolbar"><button class="btn primary">حفظ الساعات</button></div></form>
+      </section>
+      <section class="panel">
+        <h2>الأدوية المتوفرة (اختياري)</h2>
+        <p class="muted small">أضف ما تريد إظهاره للزوار عند بحثهم عن دواء. اتركها فارغة إن لم ترغب. دواء في كل سطر أو افصل بفاصلة (حتى 100).</p>
+        <form id="medForm"><div class="field"><textarea id="medicines" rows="6" maxlength="4000" placeholder="بنادول&#10;أموكسيسيلين"></textarea></div>
+          <div class="toolbar"><button class="btn primary">حفظ القائمة</button><span class="muted small">يُنصح الزائر بالاتصال لتأكيد التوفر.</span></div></form>
       </section>
     </div>
   </main>

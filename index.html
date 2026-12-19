@@ -45,7 +45,7 @@
         <div class="search-panel">
           <div class="field"><label for="dutyDate">ليلة المناوبة</label><input id="dutyDate" type="date"></div>
           <div class="field"><label for="dutyArea">الحي</label><select id="dutyArea"></select></div>
-          <span></span>
+          <button id="shareDuty" class="btn soft" type="button">مشاركة المناوبة</button>
         </div>
         <div id="dutyResults" class="cards" style="margin-top:14px"><p class="loading">جارٍ التحميل…</p></div>
       </section>
@@ -53,7 +53,7 @@
       <section id="pharmacies" class="block">
         <div class="block-head"><div><h2>كل الصيدليات</h2><p id="countInfo"></p></div></div>
         <div class="search-panel">
-          <div class="field"><label for="search">ابحث عن صيدلية</label><input id="search" type="search" placeholder="اسم الصيدلية أو العنوان…" autocomplete="off"></div>
+          <div class="field"><label for="search">ابحث عن صيدلية أو دواء</label><input id="search" type="search" placeholder="اسم الصيدلية، العنوان، أو اسم دواء…" autocomplete="off"></div>
           <div class="field"><label for="area">الحي</label><select id="area"></select></div>
           <button id="locate2" class="btn soft" type="button">⌖ استخدم موقعي</button>
         </div>
@@ -64,7 +64,7 @@
         </div>
         <div class="results">
           <div id="pharmacyResults" class="cards"><p class="loading">جارٍ التحميل…</p></div>
-          <aside class="sticky"><div id="map" class="map" aria-label="خريطة صيدليات جرمانا"></div></aside>
+          <aside class="sticky"><div id="map" class="map" aria-label="خريطة صيدليات جرمانا"></div><p class="muted small" style="margin:8px 0 0"><span style="color:#087e75">●</span> مفتوحة &nbsp; <span style="color:#c94c4c">●</span> مغلقة</p></aside>
         </div>
       </section>
 
